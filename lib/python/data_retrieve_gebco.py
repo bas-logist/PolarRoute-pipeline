@@ -80,10 +80,10 @@ def download_gebco_for_specified_year(year: str,
                 logger.error(f"GEBCO file not found within time period set by "
                              f"{year_recursion_depth!r} - check URLs valid")
             
-    with open(f"{RAW_OUTPUT_DIRECTORY}/{output_filename}", mode="wb") as file:
+    with open(f"{output_directory}/{output_filename}", mode="w+") as file:
         for chunk in response.iter_content(chunk_size=10 * 1024):
             file.write(chunk)
-    logger.info(f"GEBCO data finished saving to: {RAW_OUTPUT_DIRECTORY}/{output_filename}")
+    logger.info(f"GEBCO data finished saving to: {output_directory}/{output_filename}")
 
 
 def main():
