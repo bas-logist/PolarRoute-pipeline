@@ -1,7 +1,7 @@
 import logging
 import pytest
 from unittest.mock import patch
-
+from requests.exceptions import HTTPError
 from lib.python.data_retrieve_gebco import *
 
 LOGGER = logging.getLogger(__name__)
@@ -21,7 +21,6 @@ class TestDownloadGebcoForCurrentYear:
         raw_output_directory = "./test"
         processed_output_filename_prefix = "gebco_global"
         processed_output_directory =  "./bathymetry/gebco"
-        gebco_year_recursion = 2
 
         caplog.set_level(logging.DEBUG)
         # catch the sys.exit
@@ -34,8 +33,7 @@ class TestDownloadGebcoForCurrentYear:
                 raw_output_filename_prefix,
                 raw_output_directory,
                 processed_output_filename_prefix,
-                processed_output_directory,
-                gebco_year_recursion
+                processed_output_directory
                 )
 
         # check the program exited
@@ -59,7 +57,6 @@ class TestDownloadGebcoForCurrentYear:
         raw_output_directory = "./test"
         processed_output_filename_prefix = "gebco_global"
         processed_output_directory =  "./bathymetry/gebco"
-        gebco_year_recursion = 2
 
         caplog.set_level(logging.DEBUG)
         # set up: the GEBCO processed file doesn't already exist,
@@ -73,8 +70,7 @@ class TestDownloadGebcoForCurrentYear:
                 raw_output_filename_prefix,
                 raw_output_directory,
                 processed_output_filename_prefix,
-                processed_output_directory,
-                gebco_year_recursion
+                processed_output_directory
                 )
 
             # test based on number of calls
@@ -88,9 +84,48 @@ class TestDownloadGebcoForCurrentYear:
         assert f"Downloaded GEBCO data from {gebco_url_pattern} to {raw_output_directory}/{output_filename}" in caplog.text
         assert f"GEBCO data finished saving to: {raw_output_directory}/{output_filename}" in caplog.text
 
-    def test_function_looks_for_earlier_years_url_if_404(self, caplog):
+    def test_function_raises_error_if_404(self, caplog):
         """
         CASE: there isn't a URL for the current year's data yet, but last year's data exists
         EXPECT: the function calls itself with the previous year, and downloads data from a working URL
         """
-        
+        current_year = "2026"
+        gebco_url_pattern = "doesn't_matter"
+        raw_output_filename_prefix = "gebco_raw_download"
+        raw_output_directory = "./test"
+        processed_output_filename_prefix = "gebco_global"
+        processed_output_directory =  "./bathymetry/gebco"
+
+        caplog.set_level(logging.DEBUG)
+        # set up: the GEBCO processed file doesn't already exist,
+        # and requests.get hits a 404 on this made-up URL
+        with patch("lib.python.data_retrieve_gebco.Path.is_file", autospec=True, return_value=False) as mock_is_file, \
+            patch("lib.python.data_retrieve_gebco.requests.get", autospec=True) as mock_requests_get, \
+            patch("lib.python.data_retrieve_gebco.open"):
+
+            mock_resp = requests.models.Response()
+            mock_resp.status_code = 404
+            mock_requests_get.return_value = mock_resp
+
+            with pytest.raises(HTTPError):
+                download_gebco_for_specified_year(
+                    current_year, 
+                    gebco_url_pattern,
+                    raw_output_filename_prefix,
+                    raw_output_directory,
+                    processed_output_filename_prefix,
+                    processed_output_directory                
+                    )
+
+            # test based on number of calls
+            mock_is_file.assert_called_once()
+            mock_requests_get.assert_called_once()
+
+            # test based on what is logged
+            output_filename_current_year = f"{raw_output_filename_prefix}_{current_year}.nc"
+            assert f"Preparing to download GEBCO data from {gebco_url_pattern} to {raw_output_directory}/{output_filename_current_year}" in caplog.text
+            
+            download_url = gebco_url_pattern.replace("CURRENTYEAR", str(current_year))
+            assert f"404 error for URL {download_url} - trying earlier year" in caplog.text
+            
+            print(caplog.text)
