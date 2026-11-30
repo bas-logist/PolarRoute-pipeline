@@ -18,7 +18,26 @@ RAW_OUTPUT_FILENAME_PREFIX = os.getenv("RAW_OUTPUT_FILENAME_PREFIX")
 PROCESSED_OUTPUT_DIRECTORY = os.getenv("PROCESSED_OUTPUT_DIRECTORY")
 PROCESSED_OUTPUT_FILENAME_PREFIX = os.getenv("PROCESSED_OUTPUT_FILENAME_PREFIX")
 RAW_OUTPUT_DIRECTORY = os.getenv("RAW_OUTPUT_DIRECTORY")
+GEBCO_RETRIEVED_FILE_NAME_STORE = os.getenv("GEBCO_RETRIEVE_FILE_NAME_STORE")
 
+
+def write_gebco_filename_to_file(file_containing_name: str, name_to_write: str):
+    """
+    Have to write a lot of names of files TO files (because they could 
+    change year, date, e.t.c between runs...)
+    """
+    with open(file_containing_name, "w") as name_store:
+        name_store.write(name_to_write)
+
+
+def parse_gebco_filename_from_file(file_containing_name: str):
+    """
+    Have to get a lot of names of files FROM files (because they could 
+    change year, date, e.t.c between runs...)
+    """
+    with open(file_containing_name, "r") as name_store:
+        file_name = name_store.readline()
+    return file_name
 
 def download_gebco_for_specified_year(year: str,
                                       gebco_url_pattern: str,
@@ -36,12 +55,13 @@ def download_gebco_for_specified_year(year: str,
     if Path(processed_gebco).is_file():
         logger.info(f"A processed GEBCO file for year {year} exists "
                     f"at {processed_gebco} - skipping download")
-        sys.exit()
+        return processed_gebco
     
     download_url = gebco_url_pattern.replace("CURRENTYEAR", str(year))
-    downloaded_output_filename=f"{downloaded_output_filename_prefix}_{year}.nc"
-    logger.info(f"Preparing to download GEBCO data from {download_url} to"
-                f" {downloaded_output_directory}/{downloaded_output_filename}")
+    download_location = f"{downloaded_output_directory}/{downloaded_output_filename_prefix}_{year}.nc"
+
+    logger.info(f"Preparing to download GEBCO data from {download_url} to "
+                f"{download_location}")
 
     timeout = 20
     retries = 3
@@ -56,12 +76,13 @@ def download_gebco_for_specified_year(year: str,
         response = requests.get(download_url, stream=True, timeout=timeout,
                                 retries=retries)
         response.raise_for_status()
-        logger.info(f"Downloaded GEBCO data from {download_url} to "
-        f"{downloaded_output_directory}/{downloaded_output_filename}")
-        with open(f"{downloaded_output_directory}/{downloaded_output_filename}", mode="w+") as file:
+
+        logger.info(f"Downloaded GEBCO data from {download_url} to {download_location}")
+        with open(download_location, mode="w+") as file:
             for chunk in response.iter_content(chunk_size=10 * 1024):
                 file.write(chunk)
-        logger.info(f"GEBCO data finished saving to: {downloaded_output_directory}/{downloaded_output_filename}")
+        logger.info(f"GEBCO data finished saving to: {download_location}")
+        return download_location
 
     except requests.exceptions.HTTPError as error:
         if error.response.status_code == 404:
@@ -107,15 +128,16 @@ def main():
     for year in years_to_try:
         if success == 0:
             try:
-                download_gebco_for_specified_year(
+                output_location = download_gebco_for_specified_year(
                     str(year), 
                     GEBCO_URL_PATTERN,
                     RAW_OUTPUT_FILENAME_PREFIX,
                     RAW_OUTPUT_DIRECTORY,
                     PROCESSED_OUTPUT_FILENAME_PREFIX,
                     PROCESSED_OUTPUT_DIRECTORY,
-                    GEBCO_YEAR_RECURSION
                     )
+                # store GEBCO file name somewhere that later workflow steps can access
+                write_gebco_filename_to_file(GEBCO_RETRIEVED_FILE_NAME_STORE, output_location)
                 success += 1
             except requests.exceptions.HTTPError as error:
                 logger.error(error)

@@ -40,10 +40,10 @@
             {% for RV in REGIONS_VESSELS %}
                 {% if SKIP_OPTION != "vessel" %}
                     {% if SKIP_OPTION != "region" %}
-                        create_output_directories => data_set_up_copernicus_credentials => \
-                        data_retrieve_duacs => data_subset_duacs
-                        data_subset_duacs & data_retrieve_amsr => \
-                        check_datastore_manifest => mesh_generate_{{ RV["region"] }} => 
+                        create_output_directories => data_set_up_copernicus_credentials => data_retrieve_duacs => data_subset_duacs
+                        create_output_directories => data_retrieve_gebco => data_edit_gebco
+                        create_output_directories => data_retrieve_amsr
+                        data_subset_duacs & data_retrieve_amsr & data_edit_gebco => check_datastore_manifest => mesh_generate_{{ RV["region"] }} => 
                     {% endif %}
                     vessel_add_{{ RV["region"] }}_{{ RV["vessel"] }} => \
                 {% endif %}
@@ -98,7 +98,7 @@
             DUACS_SUBSET_PREFIX = "duacs_nrt"
             OUTPUT_DIRECTORY = "${DATASTORE}/currents/duacs-nrt/global"
     [[data_retrieve_gebco]]
-        script = data_retrieve_gebco.sh
+        script = ${PYTHON_PATH} -c 'import data_retrieve_gebco; data_retrieve_gebco.main()'
         [[[environment]]]
             # CURRENTYEAR (all caps) in the GEBCO_URL_PATTERN will be substituted with the current year
             GEBCO_URL_PATTERN = "https://data.ceda.ac.uk/bodc/gebco/global/gebco_CURRENTYEAR/sub_ice_topography_bathymetry/netcdf/GEBCO_CURRENTYEAR_sub_ice.nc"
@@ -109,13 +109,14 @@
             # How far back in time to look, if a GEBCO file is missing
             # A value of 0 means only look this year
             GEBCO_YEAR_RECURSION = "2"
+            GEBCO_RETRIEVED_FILE_NAME_STORE = "${CYLC_WORKFLOW_SHARE_DIR}/retrieved_gebco_to_use.txt"
     [[data_edit_gebco]]
-        script = ${PYTHON_PATH} -c 'import edit_gebco; edit_gebco.main()'
+        script = ${PYTHON_PATH} -c 'import data_edit_gebco; data_edit_gebco.main()'
         [[[environment]]]
-            #TODO: add in year-sensitivity as for data_retrieve_gebco.sh
-            INPUT_FULLPATH = 
-            OUTPUT_FULLPATH =
-            KEEP_VARS =
+            GEBCO_RETRIEVED_FILE_NAME_STORE = "${CYLC_WORKFLOW_SHARE_DIR}/retrieved_gebco_to_use.txt"
+            GEBCO_PROCESSED_FILE_NAME_STORE = "${CYLC_WORKFLOW_SHARE_DIR}/processed_gebco_to_use.txt"
+            OUTPUT_FULLPATH = "${DATASTORE}/bathymetry/gebco"
+            KEEP_VARS = elevation, lat, lon
     [[check_datastore_manifest]]
         script = ${PYTHON_PATH} -c 'import check_datastore_manifest; check_datastore_manifest.main()'
         [[[environment]]]

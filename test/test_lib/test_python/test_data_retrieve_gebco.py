@@ -13,7 +13,8 @@ class TestDownloadGebcoForCurrentYear:
     def test_processed_file_already_exists(self, caplog):
         """
         CASE: A processed GEBCO file already exists for the year provided.
-        EXPECT: The function exits, and logs an INFO message to tell us that a file wasn't needed.
+        EXPECT: The function returns the existing GEBCO file's path, and 
+        logs an INFO message to tell us that a file wasn't needed.
         """
         current_year = "2026"
         gebco_url_pattern = "https://data.ceda.ac.uk/bodc/gebco/global/gebco_CURRENTYEAR/sub_ice_topography_bathymetry/netcdf/GEBCO_CURRENTYEAR_sub_ice.nc"
@@ -24,10 +25,10 @@ class TestDownloadGebcoForCurrentYear:
 
         caplog.set_level(logging.DEBUG)
         # catch the sys.exit
-        with pytest.raises(SystemExit) as output, patch("pathlib.Path.is_file", autospec=True):
+        with patch("pathlib.Path.is_file", autospec=True):
             # mock the file-opening so that it shows as existing
             #with patch("pathlib.Path.exists", autospec=True):
-            download_gebco_for_specified_year(
+            actual_output_file_name = download_gebco_for_specified_year(
                 current_year, 
                 gebco_url_pattern,
                 raw_output_filename_prefix,
@@ -36,12 +37,15 @@ class TestDownloadGebcoForCurrentYear:
                 processed_output_directory
                 )
 
-        # check the program exited
-        assert output.type == SystemExit
+        # check the program returned the existing file name
+        # and that it logged that a file already existed
+        expected_output_file_name = f"{processed_output_directory}/"\
+        f"{processed_output_filename_prefix}_{current_year}.nc"
+        
+        assert actual_output_file_name == expected_output_file_name
 
         # check that the exit was due to the file already existing
-        expected_filename = f"{processed_output_directory}/{processed_output_filename_prefix}_{current_year}.nc"
-        expected_log = f"A processed GEBCO file for year 2026 exists at {expected_filename} - skipping download"
+        expected_log = f"A processed GEBCO file for year 2026 exists at {expected_output_file_name} - skipping download"
         
         assert expected_log in caplog.text
 
