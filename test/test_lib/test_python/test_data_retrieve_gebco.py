@@ -123,14 +123,11 @@ class TestDownloadGebcoForCurrentYear:
 
             # test based on what is logged
             output_filename_current_year = f"{raw_output_filename_prefix}_{current_year}.nc"
-            assert f"Preparing to download GEBCO data from {gebco_url_pattern} to {raw_output_directory}/{output_filename_current_year}" in caplog.text
-
-            # TODO: fix the test mock/code - currently we get generic error not 404
+            assert f"Preparing to download GEBCO data from {gebco_url_pattern} to " \
+                f"{raw_output_directory}/{output_filename_current_year}" in caplog.text
 
             download_url = gebco_url_pattern.replace("CURRENTYEAR", str(current_year))
             assert f"404 error for URL {download_url} - trying earlier year" in caplog.text
-            
-            print(caplog.text)
 
 
 class TestGetYearsToTryDownloading:

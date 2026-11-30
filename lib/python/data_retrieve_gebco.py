@@ -64,10 +64,11 @@ def download_gebco_for_specified_year(year: str,
         logger.info(f"GEBCO data finished saving to: {downloaded_output_directory}/{downloaded_output_filename}")
 
     except requests.exceptions.HTTPError as error:
-        if error.response.status_code == "404":
+        if error.response.status_code == 404:
             logger.error(f"404 error for URL {download_url} - trying earlier year")
             raise
         else:
+            logger.error(error.response.__dict__)
             logger.error(f"Error for URL {download_url}")
             raise
 
@@ -117,9 +118,9 @@ def main():
                     )
                 success += 1
             except requests.exceptions.HTTPError as error:
-                if error.response.status_code == "404":
-                    logger.error(f"404 error when downloading from {GEBCO_URL_PATTERN} for {year} - trying earlier year")
-                    continue
+                logger.error(error)
+                logger.error(f"Error when downloading from {GEBCO_URL_PATTERN} for {year} - trying earlier year")
+                continue
         else:
             # stop once you've successfully downloaded a GEBCO file
             break
