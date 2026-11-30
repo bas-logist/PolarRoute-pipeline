@@ -30,7 +30,35 @@ def open_dataset_with_error_handling(file_path: str, file_descriptor: str):
         logger.critical(f"GEBCO {file_descriptor} file is not a valid NC file: {file_path}.\
                         Please address this to resume pipeline functioning")
         logger.critical(e)
-        sys.exit
+        sys.exit()
+
+
+def check_gebco_netcdf_validity(keep_variables: list[str], netcdf_dataset: xr.Dataset):
+    """
+    Check that the GEBCO file contains only those variables we expect.
+    If anything is unexpected, log an error and shut down the pipeline.
+    """
+    dataset_vars = [i.name for i in netcdf_dataset.data_vars]
+    if set(dataset_vars) != set(KEEP_VARS):
+        # the processed file is missing necessary columns, or has invalid ones
+        logger.critical("GEBCO processed file has invalid columns. " \
+        "Please address this to resume pipeline functioning")
+        sys.exit()
+    else:
+        logger.info("GEBCO processed file contains only the expected columns, " \
+        "proceeding: " + dataset_vars.join(", "))
+
+
+def drop_gebco_netcdf_vars(keep_variables: list[str], netcdf_dataset: xr.Dataset):
+    """
+    Drop unnecessary NetCDF GEBCO variables.
+    """
+    dataset_vars = [i.name for i in netcdf_dataset.data_vars]
+    remove_vars = list(set(dataset_vars) - set(KEEP_VARS))
+    logger.info("Dropping unused variables from GEBCO file prior to use: " 
+            + remove_vars.join(", "))
+    dataset = netcdf_dataset.drop_vars(remove_vars)
+    return dataset
 
 
 def main():
@@ -48,18 +76,11 @@ def main():
         logger.info(f"A GEBCO processed file {output_file} already exists,\
                      checking that it doesn't have unexpected values")
         output_dataset = open_dataset_with_error_handling(OUTPUT_FULLPATH, "processed")
-        output_dataset_vars = [i.name for i in output_dataset.data_vars]
-        if set(output_dataset_vars) != set(KEEP_VARS):
-            # the processed file is missing necessary columns, or has invalid ones
-            logger.critical("GEBCO processed file has invalid columns. " \
-            "Please address this to resume pipeline functioning")
-            sys.exit()
+        check_gebco_netcdf_validity(KEEP_VARS, output_dataset)
     else:
         # Processed output doesn't exist yet - create it by dropping columns from the raw input
         dataset = open_dataset_with_error_handling(INPUT_FULLPATH, "raw")
-        dataset_vars = [i.name for i in dataset.data_vars]
-        remove_vars = list(set(dataset_vars) - set(KEEP_VARS))
-        dataset = dataset.drop_vars(remove_vars)
+        dataset = drop_gebco_netcdf_vars(KEEP_VARS, dataset)
         dataset.to_netcdf(OUTPUT_FULLPATH)
 
 if __name__ == "__main__":
