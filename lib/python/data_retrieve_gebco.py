@@ -21,10 +21,10 @@ RAW_OUTPUT_DIRECTORY = os.getenv("RAW_OUTPUT_DIRECTORY")
 
 def download_gebco_for_specified_year(year: str,
                                       gebco_url_pattern: str,
+                                      downloaded_output_filename_prefix: str,
+                                      downloaded_output_directory: str,
                                       processed_output_filename_prefix: str,
                                       processed_output_directory: str,
-                                      output_filename_prefix: str,
-                                      output_directory: str,
                                       year_recursion_depth: int):
     """
     Download GEBCO file for a specified year, if it doesn't already exist.
@@ -40,9 +40,9 @@ def download_gebco_for_specified_year(year: str,
         sys.exit()
     
     download_url = gebco_url_pattern.replace("CURRENTYEAR", str(year))
-    output_filename=f"{output_filename_prefix}_{year}.nc"
+    downloaded_output_filename=f"{downloaded_output_filename_prefix}_{year}.nc"
     logger.info(f"Preparing to download GEBCO data from {download_url} to"
-                f" {output_directory}/{output_filename}")
+                f" {downloaded_output_directory}/{downloaded_output_filename}")
 
     timeout = 20
     retries = 3
@@ -56,8 +56,8 @@ def download_gebco_for_specified_year(year: str,
         s.mount('https://', HTTPAdapter(max_retries=retries))
         response = requests.get(download_url, stream=True, timeout=timeout,
                                 retries=retries)
-        logger.info(f"Downloaded GEBCO data from {download_url} to"
-                f"{output_directory}/{output_filename}")
+        logger.info(f"Downloaded GEBCO data from {download_url} to "
+                f"{downloaded_output_directory}/{downloaded_output_filename}")
         response.raise_for_status()
     except requests.exceptions.HTTPError as error:
         if error.response.status_code == "404":
@@ -72,18 +72,20 @@ def download_gebco_for_specified_year(year: str,
                 download_gebco_for_specified_year(
                     str(previous_year.year),
                     gebco_url_pattern,
-                    output_filename_prefix,
-                    output_directory,
+                    downloaded_output_filename_prefix,
+                    downloaded_output_directory,
+                    processed_output_filename_prefix,
+                    processed_output_directory,
                     year_recursion_depth
                 )
             else:
                 logger.error(f"GEBCO file not found within time period set by "
                              f"{year_recursion_depth!r} - check URLs valid")
             
-    with open(f"{output_directory}/{output_filename}", mode="w+") as file:
+    with open(f"{downloaded_output_directory}/{downloaded_output_filename}", mode="w+") as file:
         for chunk in response.iter_content(chunk_size=10 * 1024):
             file.write(chunk)
-    logger.info(f"GEBCO data finished saving to: {output_directory}/{output_filename}")
+    logger.info(f"GEBCO data finished saving to: {downloaded_output_directory}/{downloaded_output_filename}")
 
 
 def main():
@@ -100,10 +102,10 @@ def main():
     download_gebco_for_specified_year(
         str(current_year), 
         GEBCO_URL_PATTERN,
-        PROCESSED_OUTPUT_FILENAME_PREFIX,
-        PROCESSED_OUTPUT_DIRECTORY,
         RAW_OUTPUT_FILENAME_PREFIX,
         RAW_OUTPUT_DIRECTORY,
+        PROCESSED_OUTPUT_FILENAME_PREFIX,
+        PROCESSED_OUTPUT_DIRECTORY,
         GEBCO_YEAR_RECURSION
         )
     
