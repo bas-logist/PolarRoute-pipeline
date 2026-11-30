@@ -1,5 +1,6 @@
 import os
 from datetime import datetime, timedelta
+from dateutil.relativedelta import relativedelta
 from pathlib import Path
 import logging
 import sys
@@ -71,14 +72,21 @@ def download_gebco_for_specified_year(year: str,
             raise
 
 
-def get_years_to_try_downloading(current_year, recursion_depth):
+def get_years_to_try_downloading(current_year: str, recursion_depth: str):
     """
     Get list of years to try downloading.
     We start with the most recent and work back until we hit the recursion depth.
     """
     years_to_try = []
-    for i in range(0, recursion_depth, 1):
-        year = current_year - timedelta(years=int(i))
+    years_to_try.append(current_year)
+
+    reference_year = datetime.strptime(str(current_year), "%Y")
+
+    for i in range(1, int(recursion_depth)):
+        # deduct the number of years back in time, from the reference year
+        # and convert it to a year-only string before putting it in the list
+        year = reference_year - relativedelta(years=int(i))
+        year = datetime.strftime(year, "%Y")
         years_to_try.append(year)
     return years_to_try
 

@@ -106,6 +106,9 @@
             RAW_OUTPUT_DIRECTORY = "${CYLC_WORKFLOW_SHARE_DIR}"
             PROCESSED_OUTPUT_FILENAME_PREFIX = "gebco_global"
             PROCESSED_OUTPUT_DIRECTORY = "${DATASTORE}/bathymetry/gebco"
+            # How far back in time to look, if a GEBCO file is missing
+            # A value of 0 means only look this year
+            GEBCO_YEAR_RECURSION = "2"
     [[data_edit_gebco]]
         script = ${PYTHON_PATH} -c 'import edit_gebco; edit_gebco.main()'
         [[[environment]]]

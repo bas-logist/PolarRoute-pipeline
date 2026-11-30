@@ -124,8 +124,42 @@ class TestDownloadGebcoForCurrentYear:
             # test based on what is logged
             output_filename_current_year = f"{raw_output_filename_prefix}_{current_year}.nc"
             assert f"Preparing to download GEBCO data from {gebco_url_pattern} to {raw_output_directory}/{output_filename_current_year}" in caplog.text
-            
+
+            # TODO: fix the test mock/code - currently we get generic error not 404
+
             download_url = gebco_url_pattern.replace("CURRENTYEAR", str(current_year))
             assert f"404 error for URL {download_url} - trying earlier year" in caplog.text
             
             print(caplog.text)
+
+
+class TestGetYearsToTryDownloading:
+    """
+    Tests the function that makes a list of years to
+    check for GEBCO data.
+    """
+    def test_straightforward_case(self, caplog):
+        """
+        CASE: It's 2026 and we only want to look 2 years into the past if a GEBCO is missing.
+        EXPECT: A list like so, ["2026", "2025", "2024"]
+        """
+        current_year = "2026"
+        recursion_depth = "3"
+
+        output = get_years_to_try_downloading(current_year, recursion_depth)
+        expect = ["2026", "2025", "2024"]
+
+        assert output == expect
+
+    def test_no_depth(self, caplog):
+        """
+        CASE: It's 2026 and the user has set the depth to 0
+        EXPECT: A list that only contains "2026"
+        """
+        current_year = "2026"
+        recursion_depth = "0"
+
+        output = get_years_to_try_downloading(current_year, recursion_depth)
+        expect = ["2026"]
+
+        assert output == expect
