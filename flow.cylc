@@ -25,18 +25,31 @@
     [[graph]]
         R1 = """
             # validate the set file options first - fail early where possible
+            # enforce the valid options for SKIP_OPTION and S3_UPLOAD
             {% if not SKIP_OPTION in ["region", "vessel", "none"] %}
                 {{ raise("Invalid value of set-file SKIP_OPTION: " + str(SKIP_OPTION)) }}
             {% endif %}
             {% if not S3_UPLOAD in ["true", "false"] %}
                 {{ raise("Invalid value of set-file S3_UPLOAD: " + str(S3_UPLOAD)) }}
             {% endif %}
+            # check every region dictionary in the REGIONS settings has the necessary keys
+            {% for R, R_INFO in REGIONS.items() %}
+                {% for NEEDED_VALUE in ["lat_min", "lat_max", "long_min", "long_max", "cell_width", "cell_height", "split_depth", "minimum_datapoints"] %}
+                    {% if NEEDED_VALUE not in R_INFO %}
+                        {{ raise("Required key missing from set-file REGIONS entry { R }: { NEEDED_VALUE }") }}
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+            # check every region-vessel dictionary in REGIONS_VESSELS has the necessary keys
             {% for RV in REGIONS_VESSELS %}
                 {% if "vessel" not in RV or "region" not in RV %}
                     {{ raise("Required keys missing from set-file REGIONS_VESSELS: each dictionary needs vessel and region") }}
                 {% endif %}
             {% endfor %}
+            # further validation carried out in the pipeline itself
+
             # run the body of the pipeline
+            validate_set_file_options =>
             {% for RV in REGIONS_VESSELS %}
                 {% if SKIP_OPTION != "vessel" %}
                     {% if SKIP_OPTION != "region" %}
@@ -60,12 +73,12 @@
             """
 [runtime]
     [[validate_set_file_options]]
+        # Not really supposed to put business logic in Jinja2... it doesn't support list comprehensions for example
+        # So more complex validation should be done in a Python script
         script = ${PYTHON_PATH} -c 'import validate_set_file; validate_set_file.main()'
         [[[environment]]]
-            REGIONS_VESSELS = {{ REGIONS_VESSELS }}
-            REGIONS_VESSELS_PERMITTED = "region vessel"
-            SKIP_OPTION = {{ SKIP_OPTION }}
-            SKIP_OPTION_PERMITTED = "region vessel none"
+            REGIONS_VESSELS = "{{ REGIONS_VESSELS }}"
+            REGIONS = "{{ REGIONS }}"
     [[create_output_directories]]
         # Ensure the directories we intend to write to, exist already
         script = ${PYTHON_PATH} -c 'import create_output_directories; create_output_directories.main()'

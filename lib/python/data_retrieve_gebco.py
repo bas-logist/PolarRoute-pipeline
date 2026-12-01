@@ -63,22 +63,21 @@ def download_gebco_for_specified_year(year: str,
     logger.info(f"Preparing to download GEBCO data from {download_url} to "
                 f"{download_location}")
 
-    timeout = 20
-    retries = 3
+    timeout = 30
+    retry_count = 3
     try:
         s = requests.Session()
         retries = Retry(
-            total=retries,
+            total=retry_count,
             backoff_factor=0.1,
             allowed_methods={'GET'}
         )
-        s.mount('https://', HTTPAdapter(max_retries=retries))
-        response = requests.get(download_url, stream=True, timeout=timeout,
-                                retries=retries)
+        s.mount(download_url, HTTPAdapter(max_retries=retries))
+        response = requests.get(download_url, stream=True, timeout=timeout)
         response.raise_for_status()
 
         logger.info(f"Downloaded GEBCO data from {download_url} to {download_location}")
-        with open(download_location, mode="w+") as file:
+        with open(download_location, mode="wb") as file:
             for chunk in response.iter_content(chunk_size=10 * 1024):
                 file.write(chunk)
         logger.info(f"GEBCO data finished saving to: {download_location}")
@@ -121,6 +120,8 @@ def main():
     In the event of a 404, try looking for the previous year's file, in case
     this year's forecast isn't out yet.
     """
+    #TODO: catch sudden change in case for GEBCO, this changed between 2025 and 2026 for example
+    #TODO: try on 404
     current_year = datetime.now().year
     years_to_try = get_years_to_try_downloading(current_year, GEBCO_YEAR_RECURSION)
 
@@ -141,7 +142,8 @@ def main():
                 success += 1
             except requests.exceptions.HTTPError as error:
                 logger.error(error)
-                logger.error(f"Error when downloading from {GEBCO_URL_PATTERN} for {year} - trying earlier year")
+                url_for_logs = GEBCO_URL_PATTERN.replace("CURRENTYEAR", str(year))
+                logger.error(f"Error when downloading from {url_for_logs} - trying earlier year")
                 continue
         else:
             # stop once you've successfully downloaded a GEBCO file
