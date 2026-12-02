@@ -13,7 +13,8 @@ REGIONS = os.getenv("REGIONS")
 GEBCO_PROCESSED_FILE_NAME_STORE = os.getenv("GEBCO_PROCESSED_FILE_NAME_STORE")
 GEBCO_DEFAULT_PARAMS = os.getenv("GEBCO_DEFAULT_PARAMS")
 AMSR_DEFAULT_PARAMS = os.getenv("AMSR_DEFAULT_PARAMS")
-AMSR_DATA_FOLDER = os.getenv("AMSR_DATA_FOLDER")
+AMSR_DATA_FOLDER_NORTH = os.getenv("AMSR_DATA_FOLDER_NORTH")
+AMSR_DATA_FOLDER_SOUTH = os.getenv("AMSR_DATA_FOLDER_SOUTH")
 # the output file
 MESH_CONFIG_FULLPATH = os.getenv("MESH_CONFIG_FULLPATH")
 
@@ -39,6 +40,17 @@ def parse_gebco_filename_from_file(file_containing_name: str):
         file_name = name_store.readline()
     return file_name
 
+def create_amsr_section(amsr_default_params: dict, data_folder: str,
+                        region: str):
+    """
+    Create an AMSR entry for the 'data_sources' section
+    of the config.
+    """
+    amsr_default_params_regional = amsr_default_params.deepcopy()
+    amsr_default_params_regional["folder"] = data_folder
+    amsr_default_params_regional["hemisphere"] = region
+    return amsr_default_params_regional
+
 
 def main():
     # grab the lat-lon dictionary from the user's set-file inputs
@@ -57,28 +69,28 @@ def main():
     del region_details["split_depth"]
     del region_details["minimum_datapoints"]
     
-    # get GEBCO details
+    # get GEBCO details, and format GEBCO source for JSON
     gebco_file_name = parse_gebco_filename_from_file(GEBCO_PROCESSED_FILE_NAME_STORE)
     gebco_default_params = json.load(GEBCO_DEFAULT_PARAMS)
-
-    # format the GEBCO data source for the final JSON config
     gebco_default_params["file"] = gebco_file_name
     gebco_data_source = {"loader": "GEBCO", "params": gebco_default_params}
 
-    # get AMSR details
+    # get AMSR details, and format the AMSR data source for the final JSON config
+    # just pass 'north' and 'south' files together for now, until told otherwise
     amsr_default_params = json.load(AMSR_DEFAULT_PARAMS)
-
-    # format the AMSR data source for the final JSON config
-    #TODO: passing the folder - might need to append hemisphere
-    #TODO: hemisphere logic... and I'll need to make as many sections as there are hemispheres
-    amsr_default_params["folder"] = AMSR_DATA_FOLDER
-    amsr_default_params["hemisphere"] = "hemisphere"
-    amsr_data_source = {"loader": "amsr", "params": gebco_default_params}
+    amsr_default_params_north = create_amsr_section(
+        amsr_default_params, AMSR_DATA_FOLDER_NORTH, "north"
+        )
+    amsr_default_params_south = create_amsr_section(
+        amsr_default_params, AMSR_DATA_FOLDER_SOUTH, "south"
+        )
+    amsr_data_source_north = {"loader": "amsr", "params": amsr_default_params_north}
+    amsr_data_source_south = {"loader": "amsr", "params": amsr_default_params_south}
 
     # format final JSON
     output_dict = {
         "region": region_details,
-        "data_sources": [gebco_data_source, amsr_data_source],
+        "data_sources": [gebco_data_source, amsr_data_source_north, amsr_data_source_south],
         "splitting": splitting_details
     }
     # TODO: write out to MESH_CONFIG_FULLPATH
