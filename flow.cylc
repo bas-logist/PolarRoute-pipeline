@@ -56,7 +56,7 @@
                         create_output_directories => data_set_up_copernicus_credentials => data_retrieve_duacs => data_subset_duacs
                         create_output_directories => data_retrieve_gebco => data_edit_gebco
                         create_output_directories => data_retrieve_amsr
-                        data_subset_duacs & data_retrieve_amsr & data_edit_gebco => check_datastore_manifest => mesh_generate_{{ RV["region"] }} => 
+                        data_subset_duacs & data_retrieve_amsr & data_edit_gebco => check_datastore_manifest => make_config_for_create_mesh_{{ RV["region"] }} => mesh_generate_{{ RV["region"] }} => 
                     {% endif %}
                     vessel_add_{{ RV["region"] }}_{{ RV["vessel"] }} => \
                 {% endif %}
@@ -130,10 +130,23 @@
             GEBCO_PROCESSED_FILE_NAME_STORE = "${CYLC_WORKFLOW_SHARE_DIR}/processed_gebco_to_use.txt"
             OUTPUT_FULLPATH = "${DATASTORE}/bathymetry/gebco"
             KEEP_VARS = elevation, lat, lon
+    #TODO: review check_datastore_manifest, it won't currently be working as it points to 
+    # a directory which is discarded after each run
+    # Need to make decisions about what gets updated in the 'live' location?
     [[check_datastore_manifest]]
         script = ${PYTHON_PATH} -c 'import check_datastore_manifest; check_datastore_manifest.main()'
         [[[environment]]]
             WORK_DIRECTORY = "${CYLC_WORKFLOW_SHARE_DIR}"
+    [[ made_config_for_mesh_generate_{{ RV["region"] }} ]]
+        script = ${PYTHON_PATH} -c 'import make_config_for_mesh_generate; make_config_for_mesh_generate.main()'
+        [[[environment]]]
+            REGION = "{{ RV["region"] }}"
+            REGIONS = "{{ REGIONS }}"
+            GEBCO_PROCESSED_FILE_NAME_STORE = "${CYLC_WORKFLOW_SHARE_DIR}/processed_gebco_to_use.txt"
+            GEBCO_DEFAULT_PARAMS = "${ENVIRONMENTAL_CONFIGS}/gebco_default_params.json"
+            AMSR_DATA_FOLDER = "${ENVIRONMENTAL_CONFIGS}/amsr"
+            AMSR_DEFAULT_PARAMS = "${ENVIRONMENTAL_CONFIGS}/amsr_default_params.json"
+            MESH_CONFIG_FULLPATH = "${ENVIRONMENTAL_CONFIGS}/amsr_{{ RV["region"] }}.config.json"
     [[ mesh_generate_{{ RV["region"] }} ]]
         script = mesh_generate.sh
         [[[environment]]]
