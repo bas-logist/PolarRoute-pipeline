@@ -18,7 +18,7 @@ RAW_OUTPUT_FILENAME_PREFIX = os.getenv("RAW_OUTPUT_FILENAME_PREFIX")
 PROCESSED_OUTPUT_DIRECTORY = os.getenv("PROCESSED_OUTPUT_DIRECTORY")
 PROCESSED_OUTPUT_FILENAME_PREFIX = os.getenv("PROCESSED_OUTPUT_FILENAME_PREFIX")
 RAW_OUTPUT_DIRECTORY = os.getenv("RAW_OUTPUT_DIRECTORY")
-GEBCO_RETRIEVED_FILE_NAME_STORE = os.getenv("GEBCO_RETRIEVE_FILE_NAME_STORE")
+GEBCO_RETRIEVED_FILE_NAME_STORE = os.getenv("GEBCO_RETRIEVED_FILE_NAME_STORE")
 
 
 def write_gebco_filename_to_file(file_containing_name: str, name_to_write: str):
@@ -38,6 +38,7 @@ def parse_gebco_filename_from_file(file_containing_name: str):
     with open(file_containing_name, "r") as name_store:
         file_name = name_store.readline()
     return file_name
+
 
 def download_gebco_for_specified_year(year: str,
                                       gebco_url_pattern: str,
