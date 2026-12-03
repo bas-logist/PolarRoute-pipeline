@@ -44,6 +44,14 @@
                     {% endif %}
                 {% endfor %}
             {% endfor %}
+            # check every vessel dictionary in VESSELS has the necessary keys
+            {% for V, V_INFO in VESSELS.items() %}
+                {% for NEEDED_VALUE in ["vessel_type", "max_speed", "unit", "beam", "hull_type", "neighbour_splitting", "force_limit", "max_ice_conc", "min_depth", "excluded_zones"] %}
+                    {% if NEEDED_VALUE not in V_INFO %}
+                        {{ raise("Required key missing from set-file VESSELS entry { V }: { NEEDED_VALUE }") }}
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
             # check every region-vessel dictionary in REGIONS_VESSELS has the necessary keys
             {% for RV in REGIONS_VESSELS %}
                 {% if "vessel" not in RV or "region" not in RV %}
@@ -83,6 +91,7 @@
         [[[environment]]]
             REGIONS_VESSELS = "{{ REGIONS_VESSELS }}"
             REGIONS = "{{ REGIONS }}"
+            VESSELS = "{{ VESSELS }}"
     [[create_output_directories]]
         # Ensure the directories we intend to write to, exist already
         script = ${PYTHON_PATH} -c 'import create_output_directories; create_output_directories.main()'

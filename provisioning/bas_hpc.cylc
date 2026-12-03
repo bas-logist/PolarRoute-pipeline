@@ -38,11 +38,5 @@
         [[[directives]]]
             --time = 02:00:00
             --mem = 10G
-    [[ vessel_update_position_{{ REGION_VESSEL["vessel"] }} ]]
-        [[[directives]]]
-            --time = 00:10:00
-    [[ waypoints_build_{{ REGION_VESSEL["vessel"] }} ]]
-        [[[directives]]]
-            --time = 00:10:00
     [[ routes_calculate_{{ REGION_VESSEL["region"] }}_{{ REGION_VESSEL["vessel"] }} ]]
 {% endfor %}

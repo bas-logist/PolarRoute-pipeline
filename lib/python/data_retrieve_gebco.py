@@ -66,6 +66,9 @@ def download_gebco_for_specified_year(year: str,
         logger.info(f"GEBCO data finished saving to: {download_location}")
         return download_location
 
+    except requests.exceptions.ConnectionError as error:
+        logger.error(f"Error downloading the GEBCO raw file: {error}")
+
     except requests.exceptions.HTTPError as error:
         if error.response.status_code == 404:
             logger.error(f"404 error for URL {download_url} - trying earlier year")

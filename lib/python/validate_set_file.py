@@ -8,6 +8,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 REGIONS = os.getenv("REGIONS")
+VESSELS = os.getenv("VESSELS")
 REGIONS_VESSELS = os.getenv("REGIONS_VESSELS")
 
 def convert_cylc_env_to_python_dict(env_var: str):
@@ -30,6 +31,7 @@ def main():
     logger.info("Start validate_set_file")
 
     regions = convert_cylc_env_to_python_dict(REGIONS)
+    vessels = convert_cylc_env_to_python_dict(VESSELS)
     regions_vessels = convert_cylc_env_to_python_dict(REGIONS_VESSELS)
 
     # use set comparison to see if every region is cross-referenced between REGIONS and REGION_VESSELS
@@ -39,8 +41,16 @@ def main():
         logger.error("Validation failed")
         sys.exit()
     else:
-        logger.info("Validation passed")
+        logger.info("Region validation passed")
 
+    # use set comparison to see if every vessel is cross-references between VESSELS and REGIONS_VESSELS
+    if set(vessels.keys()) != {i["vessel"] for i in regions_vessels}:
+        logger.error("Some of the vessels in set-file VESSELS are missing " \
+                     "from REGIONS_VESSELS or vice versa - please check your set-file")
+        logger.error("Validation failed")
+        sys.exit()
+    else:
+        logger.info("Region validation passed")
 
 if __name__ == "__main__":
     main()
