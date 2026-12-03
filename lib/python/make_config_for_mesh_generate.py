@@ -15,8 +15,7 @@ REGIONS = os.getenv("REGIONS")
 GEBCO_PROCESSED_FILE_NAME_STORE = os.getenv("GEBCO_PROCESSED_FILE_NAME_STORE")
 GEBCO_DEFAULT_PARAMS = os.getenv("GEBCO_DEFAULT_PARAMS")
 AMSR_DEFAULT_PARAMS = os.getenv("AMSR_DEFAULT_PARAMS")
-AMSR_DATA_FOLDER_NORTH = os.getenv("AMSR_DATA_FOLDER_NORTH")
-AMSR_DATA_FOLDER_SOUTH = os.getenv("AMSR_DATA_FOLDER_SOUTH")
+AMSR_DIRECTORY = os.getenv("AMSR_DIRECTORY")
 DUACS_DEFAULT_PARAMS = os.getenv("DUACS_DEFAULT_PARAMS")
 DUACS_DATA_FOLDER = os.getenv("DUACS_DATA_FOLDER")
 # the output file
@@ -67,7 +66,7 @@ def create_amsr_section(amsr_default_params: dict, data_folder: str,
             )
         raise ValueError
     amsr_default_params_regional = amsr_default_params.deepcopy()
-    amsr_default_params_regional["folder"] = data_folder
+    amsr_default_params_regional["folder"] = f"{data_folder}/{region}"
     amsr_default_params_regional["hemisphere"] = region
     logger.info(f"Formatted AMSR sea ice data section for {region} as: ")
     logger.info(amsr_default_params_regional)
@@ -109,10 +108,10 @@ def main():
 
     try:
         amsr_default_params_north = create_amsr_section(
-            amsr_default_params, AMSR_DATA_FOLDER_NORTH, "north"
+            amsr_default_params, AMSR_DIRECTORY, "north"
             )
         amsr_default_params_south = create_amsr_section(
-            amsr_default_params, AMSR_DATA_FOLDER_SOUTH, "south"
+            amsr_default_params, AMSR_DIRECTORY, "south"
             )
     except ValueError:
         # logged error in create_amsr_section(), so just exit

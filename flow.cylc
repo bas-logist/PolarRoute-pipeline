@@ -146,10 +146,9 @@
             REGIONS = "{{ REGIONS }}"
             GEBCO_PROCESSED_FILE_NAME_STORE = "${CYLC_WORKFLOW_SHARE_DIR}/processed_gebco_to_use.txt"
             GEBCO_DEFAULT_PARAMS = "${ENVIRONMENTAL_CONFIGS}/gebco_default_params.json"
-            AMSR_DATA_FOLDER_NORTH = "${DATASTORE}/sic/amsr2/north"
-            AMSR_DATA_FOLDER_SOUTH = "${DATASTORE}/sic/amsr2/south"
+            AMSR_DIRECTORY = "${DATASTORE}/sic/amsr2"
             AMSR_DEFAULT_PARAMS = "${ENVIRONMENTAL_CONFIGS}/amsr_default_params.json"
-            DUACS_DATA_FOLDER = "${DATASTORE}/currents/duacs-nrt/global"
+            DUACS_DIRECTORY = "${DATASTORE}/currents/duacs-nrt/global"
             DUACS_DEFAULT_PARAMS = "${ENVIRONMENTAL_CONFIGS}/duacs_currents_default_params.json"
             MESH_CONFIG_FULLPATH = "${ENVIRONMENTAL_CONFIGS}/amsr_{{ RV["region"] }}.config.json"
     [[ mesh_generate_{{ RV["region"] }} ]]
