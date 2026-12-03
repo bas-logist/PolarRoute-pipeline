@@ -158,26 +158,29 @@
             REGION = "{{ RV["region"] }}"
             REGIONS = "{{ REGIONS }}"
             GEBCO_PROCESSED_FILE_NAME_STORE = "${CYLC_WORKFLOW_SHARE_DIR}/processed_gebco_to_use.txt"
-            GEBCO_DEFAULT_PARAMS = "${ENVIRONMENTAL_CONFIGS}/gebco_default_params.json"
+            GEBCO_DEFAULT_PARAMS = "${DEFAULT_CONFIGS}/gebco_default_params.json"
             AMSR_DIRECTORY = "${DATASTORE}/sic/amsr2"
-            AMSR_DEFAULT_PARAMS = "${ENVIRONMENTAL_CONFIGS}/amsr_default_params.json"
+            AMSR_DEFAULT_PARAMS = "${DEFAULT_CONFIGS}/amsr_default_params.json"
             DUACS_DIRECTORY = "${DATASTORE}/currents/duacs-nrt/global"
-            DUACS_DEFAULT_PARAMS = "${ENVIRONMENTAL_CONFIGS}/duacs_currents_default_params.json"
-            MESH_CONFIG_FULLPATH = "${ENVIRONMENTAL_CONFIGS}/amsr_{{ RV["region"] }}.config.json"
+            DUACS_DEFAULT_PARAMS = "${DEFAULT_CONFIGS}/duacs_currents_default_params.json"
+            MESH_CONFIG_FULLPATH = "${PIPELINE_CREATED_CONFIGS}/amsr_{{ RV["region"] }}.config.json"
     [[ mesh_generate_{{ RV["region"] }} ]]
         script = mesh_generate.sh
         [[[environment]]]
-            MESH_CONFIG_FULLPATH = "${ENVIRONMENTAL_CONFIGS}/amsr_{{ RV["region"] }}.config.json"
+            MESH_CONFIG_FULLPATH = "${PIPELINE_CREATED_CONFIGS}/amsr_{{ RV["region"] }}.config.json"
             OUTPUT_DIRECTORY = "${CYLC_WORKFLOW_SHARE_DIR}"
             OUTPUT_FILENAME = "amsr_{{ RV["region"] }}.mesh.json"
             CHECKPOINT_DIRECTORY = "${CHECKPOINT}"
     [[ make_config_for_vessel_add_{{ RV["vessel"] }} ]]
         script = ${PYTHON_PATH} -c 'import make_config_for_vessel_add; make_config_for_vessel_add.main()'
-
+        [[[environment]]]
+            VESSEL = "{{ RV["vessel"] }}"
+            VESSELS = "{{ VESSELS }}"
+            VESSEL_CONFIG_FULLPATH = "${CREATED_CONFIGS}/{{ RV["vessel"] }}.config.json"
     [[ vessel_add_{{ RV["region"] }}_{{ RV["vessel"] }} ]]
         script = "vessel_add.sh"
         [[[environment]]]
-            VESSEL_CONFIG_FULLPATH = "${VESSEL_CONFIGS}/{{ RV["vessel"] }}.config.json"
+            VESSEL_CONFIG_FULLPATH = "${CREATED_CONFIGS}/{{ RV["vessel"] }}.config.json"
             REGION_MESH_FULLPATH = "${CHECKPOINT}/amsr_{{ RV["region"] }}.mesh.json"
             OUTPUT_DIRECTORY = "${CYLC_WORKFLOW_SHARE_DIR}"
             OUTPUT_FILENAME = "amsr_{{ RV["region"] }}_{{ RV["vessel"] }}.vessel.json"

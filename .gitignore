@@ -33,6 +33,8 @@ outputs
 staging
 push
 
+configs/pipeline_created_configs
+
 # Ignore all env files except the example
 *.env
 

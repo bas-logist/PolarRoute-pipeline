@@ -141,7 +141,7 @@ def main():
     # write out to MESH_CONFIG_FULLPATH
     logger.info("Mesh generation config created: ")
     logger.info(output_dict)
-    logger.info("Writing mesh generation config to: {outpath}")
+    logger.info("Writing mesh generation config to: {MESH_CONFIG_FULLPATH}")
     with open(MESH_CONFIG_FULLPATH, "w") as outpath:
         json.dump(output_dict, outpath, indent=4)
 

@@ -18,7 +18,9 @@
             COPERNICUS_FILE_PASSWORD = "/path/to/.copernicusmarine/password"
             COPERNICUS_FILE_CREDENTIALS = "/path/to/.copernicusmarine/.copernicusmarine-credentials"
             # where default config information for MeshiPhi data loaders (e.g. GEBCO, AMSR) will be stored.
-            ENVIRONMENTAL_CONFIGS = "/path/to/configs/environment_configs"
+            DEFAULT_CONFIGS = "/path/to/configs/default_environment_configs"
+            # where MeshiPhi configs which are created by the pipeline (from user-entered info and defaults) are stored
+            PIPELINE_CREATED_CONFIGS = "/path/to/configs/pipeline_created_configs"
             # S3 settings if you want to run the pipeline to upload to S3
             # Delete them if you aren't using them
             S3_BUCKET = # bucket name (required if `S3_UPLOAD` is `True`, default: None)
