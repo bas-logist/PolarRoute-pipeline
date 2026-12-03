@@ -36,17 +36,20 @@ You can create a different `environment.cylc` file for every platform you run a 
 #### Influence PolarRoute-pipeline logic with the set-file
 
 Passing a set-file at runtime allows you to flexibly change:
-- The site you're running the pipeline on, which affects provisioning, e.g. local laptop or HPC
-- Which regions and vessels you want meshes to be created for
-- Whether you want specific steps to be skipped (e.g. it's possible to skip region mesh creation, if an up-to-date mesh exists)
+- The provisioning you're giving your runs of the pipeline, e.g. local laptop or HPC; how much memory for each step
+- Definitions of regions, e.g. lat/lon and splitting settings for mesh creation
+- Definitions of vessels, e.g. maximum speed, hull type
+- Which region/vessel combinations you want meshes to be created for
+- Whether you want specific steps to be skipped, e.g. it's possible to skip region mesh creation, if an up-to-date mesh exists
+- Whether you want outputs to be uploaded to an S3 bucket
 
-Set files are stored in a [set-file](https://github.com/bas-logist/PolarRoute-pipeline/set-files) directory.
+Example set files are stored in a [set-file](https://github.com/bas-logist/PolarRoute-pipeline/set-files) directory.
 
 #### Configuring PolarRoute-pipeline provisioning
 
-Provisioning is separated from tasks, to make the pipeline more portable. Provisioning information is written in a `my_site.cylc` file in the [provisioning](https://github.com/bas-logist/PolarRoute-pipeline/provisioning) directory, where `my_site` is substituted with an appropriate name for your run location - for example, 'bas_hpc' for the BAS HPC, or 'local_defaults' for your personal laptop.
+Provisioning is separated from tasks, to make the pipeline more portable. Provisioning information is written in a `my_resource.cylc` file in the [provisioning](https://github.com/bas-logist/PolarRoute-pipeline/provisioning) directory, where `my_resource` is substituted with an appropriate name for your compute resource - for example, 'bas_hpc' for the BAS HPC, or 'local_defaults' for your personal laptop.
 
-When you play the pipeline, you pass a set file (see [set-file](https://github.com/bas-logist/PolarRoute-pipeline/set-files) for examples) which will contain the name of your provisioning site. This makes the pipeline load the correct information on queues, cores, e.t.c. for your resource.
+When you play the pipeline, you pass a set file (see [set-file](https://github.com/bas-logist/PolarRoute-pipeline/set-files) for examples) which will contain the name of your compute resource. This makes the pipeline load the correct information on queues, cores, e.t.c. for your resource.
 
 
 ## Running the pipeline

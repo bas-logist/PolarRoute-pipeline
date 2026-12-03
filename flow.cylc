@@ -1,13 +1,17 @@
 #!jinja2
 
-# Note that 'SITE', 'REGIONS_VESSELS', 'SKIP_OPTION' and 'S3_UPLOAD' are set with a set-file passed at time of play, letting you change deployment
+# Note that 'PROVISIONING', 'REGIONS', 'VESSELS', 'REGIONS_VESSELS', 'SKIP_OPTION' and 'S3_UPLOAD' are set with a set-file passed at time of play, letting you change deployment
 # configs. See: https://cylc.github.io/cylc-doc/8.0.3/html/user-guide/writing-workflows/jinja2.html#the-s-and-set-file-options 
 
-# SITE lets you select your provisioning rules for configuration. See: 
+# PROVISIONING lets you select your provisioning rules for configuration. See: 
 # https://cylc.github.io/cylc-doc/stable/html/workflow-design-guide/portable-workflows.html
 
-# REGIONS_VESSELS lets you make meshes and calculate routes only for those regions and vessels
-# you need.
+# REGIONS lets you define lat/lon and other config settings for a geographical region, e.g. southern hemisphere
+
+# VESSELS lets you define config settings for a specific vessel, e.g. the SDA
+
+# REGIONS_VESSELS lets you make meshes and calculate routes only for those combinations of regions and vessels
+# you need
 
 # SKIP_OPTION lets you skip all steps before and including region messel creation (option "region"),
 # all steps before and including vessel mesh creation (option "vessel"), or no steps (option "none")
@@ -158,6 +162,9 @@
             OUTPUT_DIRECTORY = "${CYLC_WORKFLOW_SHARE_DIR}"
             OUTPUT_FILENAME = "amsr_{{ RV["region"] }}.mesh.json"
             CHECKPOINT_DIRECTORY = "${CHECKPOINT}"
+    [[ make_config_for_vessel_add_{{ RV["vessel"] }} ]]
+        script = ${PYTHON_PATH} -c 'import make_config_for_vessel_add; make_config_for_vessel_add.main()'
+
     [[ vessel_add_{{ RV["region"] }}_{{ RV["vessel"] }} ]]
         script = "vessel_add.sh"
         [[[environment]]]
@@ -227,5 +234,5 @@
         UPLOAD_DIRECTORY = "${STAGING}"
         PUSH_DIRECTORY = "${PUSH}"
 
-# This fetches site-specific configuration from the matching *.cylc file in the 'provisioning' folder
-{% include 'provisioning/' ~ SITE ~ '.cylc' %}
+# This fetches resource-specific provisioning from the matching *.cylc file in the 'provisioning' folder
+{% include 'provisioning/' ~ PROVISIONING ~ '.cylc' %}

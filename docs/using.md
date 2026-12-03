@@ -12,9 +12,11 @@ First install and set up, following the instructions in the 'installation.md' fi
    - It should give a result like mine: `INSTALLED PolarRoute-pipeline/run1 from /path/to/PolarRoute-pipeline`
    - The install will go into ~ and be SYMLINKED to the `$CYLC_RUN_DIR` you set earlier
 
-4. Create a 'set-file' to specify which SITE to use for computation, which REGIONS_VESSELS to run the pipeline for, whether to apply a SKIP_OPTION, and whether to upload the final output files to S3. A set file looks like this:
+4. Create a 'set-file' to specify which PROVISIONING to use for computation, which REGIONS, VESSELS, and REGIONS_VESSELS combinations to run the pipeline for, whether to apply a SKIP_OPTION, and whether to upload the final output files to S3. A set file looks like this:
 ```
-SITE = "localhost"
+PROVISIONING = "localhost"
+REGIONS = {"south": {"lat_min": "-74", "lat_max": "-64", "long_min": "-75", "long_max": "-60", "cell_width": "5.0", "cell_height": "2.5", "split_depth": "6", "minimum_datapoints": "5"}}
+VESSELS = {"SDA": {sda_information}}
 REGIONS_VESSELS = [{"region": 'south', "vessel": "SDA"}]
 SKIP_OPTION = "vessel"
 S3_UPLOAD = "false"
@@ -23,8 +25,10 @@ The options:
 
 | Variable name  | Options | Purpose |
 | ------------- | ------------- | ------------- |
-| SITE | String correponding to a file in 'provisioning' | Used to load appropriate resource settings for your current compute environment. A default one for working on a laptop is 'localhost' |
-| REGIONS_VESSELS  | Python-style list-of-dictionaries, each with keys "region" and "vessel" | Specifies which combinations of regions and vessels the pipeline should be run for |
+| PROVISIONING | String correponding to a file in 'provisioning' | Used to load appropriate resource settings for your current compute environment. A default one for working on a laptop is 'localhost' |
+| REGIONS | Python-style dictionary-of-dictionaries, containing human-readable region names as keys (e.g. 'south'), and dictionaries of config data such as lat-lon | Used to create configuration files to run MeshiPhi region mesh creation |
+| VESSELS | Python-style dictionary-of-dictionaries, containing human-readable vessel names as keys (e.g. 'SDA'), and dictionaries of config data such as maximum speed | Used to create configuration files to run MeshiPhi vessel mesh creation |
+| REGIONS_VESSELS  | Python-style list-of-dictionaries, each with keys "region" and "vessel" | Specifies which combinations of regions and vessels the pipeline should be run for. For example, you might want a mesh for vessel_1 in an Arctic region, but a mesh for vessel_2 somewhere in the Antarctic |
 | SKIP_OPTION | One of: "none", "region", "vessel" | Whether to run the full pipeline (option "none"), skip the region mesh creation step (option "region"), or skip vessel mesh creation (option "vessel") |
 | S3_UPLOAD | One of: "true", "false" | Whether to upload final results to an S3 bucket. Note you'll have to ensure all variables beginning 'S3_' in `environment.cylc` have been assigned values  |
 
@@ -70,10 +74,10 @@ You are using a HPC system where the queues have different names and attributes 
 1. Make a new file under `provisioning`, with a unique name that is sensible for your system. It needs to end in `.cylc`
 2. Use the existing `bas-hpc.cylc` file, and the documentation on portable workflows (https://cylc.github.io/cylc-doc/stable/html/workflow-design-guide/portable-workflows.html), to fill in your new file.
    - Make sure you encapsulate workflow steps in the Jinja2 {% for REGION_VESSEL in REGIONS_VESSELS %} {% endfor %} block. This will make sure that region/vessel selection flexibility continues to work.
-3. Create a new set file to provide at pipeline run time, where the SITE= is set to the unique name of your new system.
+3. Create a new set file to provide at pipeline run time, where the PROVISIONING= is set to the unique name of your new system.
 4. Run the cylc pipeline with the new set file.
 
-Site file loading in `flow.cylc` is controlled by an 'include' Jinja2 statement at the very bottom of the page.
+Provisioning file loading in `flow.cylc` is controlled by an 'include' Jinja2 statement at the very bottom of the page.
 
 #### Changes in vessels and regions
 
@@ -88,7 +92,7 @@ You'd then set up for the pipeline like so:
 1. Create a new set file, specific to the current cruise plan.
 2. Put the following in the set file and save it:
 ```
-SITE = "bas_hpc"
+PROVISIONING = "bas_hpc"
 REGIONS_VESSELS = [{"region": "north", "vessel": "SDA"}, {"region": "south", "vessel": "RC"}]
 S3_UPLOAD = "false"
 ```
