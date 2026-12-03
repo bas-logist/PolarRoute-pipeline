@@ -115,20 +115,22 @@
         [[[environment]]]
             # CURRENTYEAR (all caps) in the GEBCO_URL_PATTERN will be substituted with the current year
             GEBCO_URL_PATTERN = "https://data.ceda.ac.uk/bodc/gebco/global/gebco_CURRENTYEAR/sub_ice_topography_bathymetry/netcdf/GEBCO_CURRENTYEAR_sub_ice.nc"
-            RAW_OUTPUT_FILENAME_PREFIX = "gebco_raw_download"
-            RAW_OUTPUT_DIRECTORY = "${CYLC_WORKFLOW_SHARE_DIR}"
-            PROCESSED_OUTPUT_FILENAME_PREFIX = "gebco_global"
-            PROCESSED_OUTPUT_DIRECTORY = "${DATASTORE}/bathymetry/gebco"
             # How far back in time to look, if a GEBCO file is missing
             # A value of 0 means only look this year
             GEBCO_YEAR_RECURSION = "2"
+            RAW_OUTPUT_FILENAME_PREFIX = "gebco_raw_download"
+            RAW_OUTPUT_DIRECTORY = "${CYLC_WORKFLOW_SHARE_DIR}"
+            PROCESSED_OUTPUT_FILENAME_PREFIX = "gebco_global"
+            # Use a highly-controlled directory for PROCESSED_OUTPUT_DIRECTORY (cleaned data only)
+            PROCESSED_OUTPUT_DIRECTORY = "${DATASTORE}/bathymetry/gebco"
             GEBCO_RETRIEVED_FILE_NAME_STORE = "${CYLC_WORKFLOW_SHARE_DIR}/retrieved_gebco_to_use.txt"
     [[data_edit_gebco]]
         script = ${PYTHON_PATH} -c 'import data_edit_gebco; data_edit_gebco.main()'
         [[[environment]]]
             GEBCO_RETRIEVED_FILE_NAME_STORE = "${CYLC_WORKFLOW_SHARE_DIR}/retrieved_gebco_to_use.txt"
             GEBCO_PROCESSED_FILE_NAME_STORE = "${CYLC_WORKFLOW_SHARE_DIR}/processed_gebco_to_use.txt"
-            OUTPUT_FULLPATH = "${DATASTORE}/bathymetry/gebco"
+            # Use a highly-controlled directory for PROCESSED_OUTPUT_DIRECTORY (cleaned data only)
+            PROCESSED_OUTPUT_DIRECTORY = "${DATASTORE}/bathymetry/gebco"
             KEEP_VARS = elevation, lat, lon
     #TODO: review check_datastore_manifest, it won't currently be working as it points to 
     # a directory which is discarded after each run
@@ -147,6 +149,8 @@
             AMSR_DATA_FOLDER_NORTH = "${DATASTORE}/sic/amsr2/north"
             AMSR_DATA_FOLDER_SOUTH = "${DATASTORE}/sic/amsr2/south"
             AMSR_DEFAULT_PARAMS = "${ENVIRONMENTAL_CONFIGS}/amsr_default_params.json"
+            DUACS_DATA_FOLDER = "${DATASTORE}/currents/duacs-nrt/global"
+            DUACS_DEFAULT_PARAMS = "${ENVIRONMENTAL_CONFIGS}/duacs_currents_default_params.json"
             MESH_CONFIG_FULLPATH = "${ENVIRONMENTAL_CONFIGS}/amsr_{{ RV["region"] }}.config.json"
     [[ mesh_generate_{{ RV["region"] }} ]]
         script = mesh_generate.sh

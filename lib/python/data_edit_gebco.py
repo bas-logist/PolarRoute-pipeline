@@ -10,7 +10,8 @@ logger = logging.getLogger(__name__)
 
 GEBCO_RETRIEVED_FILE_NAME_STORE = os.getenv("GEBCO_RETRIEVED_FILE_NAME_STORE")
 GEBCO_PROCESSED_FILE_NAME_STORE = os.getenv("GEBCO_PROCESSED_FILE_NAME_STORE")
-OUTPUT_FULLPATH = os.getenv("OUTPUT_FULLPATH")
+PROCESSED_OUTPUT_DIRECTORY = os.getenv("PROCESSED_OUTPUT_DIRECTORY")
+PROCESSED_OUTPUT_FILENAME_PREFIX = os.getenv("PROCESSED_OUTPUT_FILENAME_PREFIX")
 KEEP_VARS = os.getenv("KEEP_VARS")
 
 
@@ -40,7 +41,7 @@ def check_gebco_netcdf_validity(keep_variables: list[str], netcdf_dataset: xr.Da
     If anything is unexpected, log an error and shut down the pipeline.
     """
     dataset_vars = [i.name for i in netcdf_dataset.data_vars]
-    if set(dataset_vars) != set(KEEP_VARS):
+    if set(dataset_vars) != set(keep_variables):
         # the processed file is missing necessary columns, or has invalid ones
         logger.critical("GEBCO processed file has invalid columns. " \
         "Please address this to resume pipeline functioning")
@@ -55,7 +56,7 @@ def drop_gebco_netcdf_vars(keep_variables: list[str], netcdf_dataset: xr.Dataset
     Drop unnecessary NetCDF GEBCO variables.
     """
     dataset_vars = [i.name for i in netcdf_dataset.data_vars]
-    remove_vars = list(set(dataset_vars) - set(KEEP_VARS))
+    remove_vars = list(set(dataset_vars) - set(keep_variables))
     logger.info("Dropping unused variables from GEBCO file prior to use: " 
             + remove_vars.join(", "))
     dataset = netcdf_dataset.drop_vars(remove_vars)
@@ -76,41 +77,55 @@ def parse_gebco_filename_from_file(file_containing_name: str):
     Have to get a lot of names of files FROM files (because they could 
     change year, date, e.t.c between runs...)
     """
-    with open(file_containing_name, "r") as name_store:
-        content = name_store.readlines()
-        file_name = Path(content[0])
-    return file_name
+    try:
+        with open(file_containing_name, "r") as name_store:
+            content = name_store.readlines()
+            file_name = Path(content[0])
+        return file_name
+    except FileNotFoundError:
+        # there can be valid reasons for this file to not exist yet
+        # return None
+        logger.info(f"File not found: {file_containing_name}")
+        return None
 
 
 def main():
     """
     GEBCO netCDF files need editing before use, as MeshiPhi can't handle 'extra' variables.
+    First, get the names of the raw GEBCO file as-downloaded, and the name of the processed
+    GEBCO, if it already exists for some reason.
     If a GEBCO processed file doesn't already exist, open the raw netCDF dataset, and
     drop unnecessary values from the dataset. Write the final result to a file.
+
     If a GEBCO processed file DOES exist, check that it only has the desired variables.
     Raise warnings otherwise.
     """
-    if OUTPUT_FULLPATH.is_file():
-        logger.info(f"A GEBCO processed file {OUTPUT_FULLPATH} already exists,\
-                     checking that it doesn't have unexpected values")
-        output_dataset = open_dataset_with_error_handling(OUTPUT_FULLPATH, "processed")
-        
-        # if the GEBCO file is already processed, can just write its name to a file
-        # for later steps (like mesh calculation) to access
-        valid = check_gebco_netcdf_validity(KEEP_VARS, output_dataset)
-        if valid:
-            write_gebco_filename_to_file(GEBCO_PROCESSED_FILE_NAME_STORE, OUTPUT_FULLPATH)
-        else:
-            sys.exit()
+    # get the name of the raw GEBCO file we're supposed to be post-processing
+    raw_file = parse_gebco_filename_from_file(GEBCO_RETRIEVED_FILE_NAME_STORE)
+    if not raw_file:
+        logger.error(f"A raw GEBCO file isn't available for 'data_edit_gebco' \
+                     in the filename storage: {GEBCO_RETRIEVED_FILE_NAME_STORE}. \
+                        Please check earlier retrieval pipeline steps.")
+        sys.exit()
 
+    # if a processed GEBCO file already exists in our datastore, skip this
+    # pipeline step. If it doesn't exist, make it by processing our raw file.
+    raw_file_year = raw_file.split("_")[-1].split(".")[0]
+    processed_file_path = f"{PROCESSED_OUTPUT_DIRECTORY}/"\
+        f"{PROCESSED_OUTPUT_FILENAME_PREFIX}_{raw_file_year}.nc"
+
+    if Path(processed_file_path).is_file():
+        # note we don't do further validity checks here because
+        # PROCESSED_OUTPUT_DIRECTORY should be a high-control data area
+        logger.info(f"A GEBCO processed file {processed_file_path} already exists")
+        write_gebco_filename_to_file(GEBCO_PROCESSED_FILE_NAME_STORE, processed_file_path)
     else:
         # Processed output doesn't exist yet - create it by dropping columns from the raw input
-        gebco_retrieved_file_name = parse_gebco_filename_from_file()
-        dataset = open_dataset_with_error_handling(gebco_retrieved_file_name, "raw")
+        dataset = open_dataset_with_error_handling(raw_file, "raw")
         dataset = drop_gebco_netcdf_vars(KEEP_VARS, dataset)
-        dataset.to_netcdf(OUTPUT_FULLPATH)
+        dataset.to_netcdf(processed_file_path)
         # now write the GEBCO outpath to a handy file so later steps can find it
-        write_gebco_filename_to_file(GEBCO_PROCESSED_FILE_NAME_STORE, OUTPUT_FULLPATH)
+        write_gebco_filename_to_file(GEBCO_PROCESSED_FILE_NAME_STORE, processed_file_path)
 
 
 if __name__ == "__main__":

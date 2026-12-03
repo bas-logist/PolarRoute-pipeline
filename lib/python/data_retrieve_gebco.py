@@ -7,6 +7,7 @@ import sys
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
+import xarray as xr
 
 # setup logging
 logging.basicConfig(level=logging.INFO)
@@ -14,10 +15,10 @@ logger = logging.getLogger(__name__)
 
 GEBCO_URL_PATTERN = os.getenv("GEBCO_URL_PATTERN")
 GEBCO_YEAR_RECURSION = os.getenv("GEBCO_YEAR_RECURSION")
+RAW_OUTPUT_DIRECTORY = os.getenv("RAW_OUTPUT_DIRECTORY")
 RAW_OUTPUT_FILENAME_PREFIX = os.getenv("RAW_OUTPUT_FILENAME_PREFIX")
 PROCESSED_OUTPUT_DIRECTORY = os.getenv("PROCESSED_OUTPUT_DIRECTORY")
 PROCESSED_OUTPUT_FILENAME_PREFIX = os.getenv("PROCESSED_OUTPUT_FILENAME_PREFIX")
-RAW_OUTPUT_DIRECTORY = os.getenv("RAW_OUTPUT_DIRECTORY")
 GEBCO_RETRIEVED_FILE_NAME_STORE = os.getenv("GEBCO_RETRIEVED_FILE_NAME_STORE")
 
 
@@ -26,38 +27,19 @@ def write_gebco_filename_to_file(file_containing_name: str, name_to_write: str):
     Have to write a lot of names of files TO files (because they could 
     change year, date, e.t.c between runs...)
     """
-    with open(file_containing_name, "w") as name_store:
-        name_store.write(name_to_write)
-
-
-def parse_gebco_filename_from_file(file_containing_name: str):
-    """
-    Have to get a lot of names of files FROM files (because they could 
-    change year, date, e.t.c between runs...)
-    """
-    with open(file_containing_name, "r") as name_store:
-        file_name = name_store.readline()
-    return file_name
+    with open(file_containing_name, "w+") as name_store:
+        name_store.writelines(name_to_write)
 
 
 def download_gebco_for_specified_year(year: str,
                                       gebco_url_pattern: str,
                                       downloaded_output_filename_prefix: str,
-                                      downloaded_output_directory: str,
-                                      processed_output_filename_prefix: str,
-                                      processed_output_directory: str):
+                                      downloaded_output_directory: str):
     """
-    Download GEBCO file for a specified year, if it doesn't already exist.
+    Download GEBCO file for a specified year.
     Construct the URL with string substitution, and retrieve the file with
     streaming/chunk writing, because it's really big.
     """
-    processed_gebco = f"{processed_output_directory}/"\
-        f"{processed_output_filename_prefix}_{year}.nc"
-    if Path(processed_gebco).is_file():
-        logger.info(f"A processed GEBCO file for year {year} exists "
-                    f"at {processed_gebco} - skipping download")
-        return processed_gebco
-    
     download_url = gebco_url_pattern.replace("CURRENTYEAR", str(year))
     download_location = f"{downloaded_output_directory}/{downloaded_output_filename_prefix}_{year}.nc"
 
@@ -118,8 +100,10 @@ def main():
     Substitute the current year into GEBCO_URL_PATTERN to create this years'
     download link. Download the GEBCO file, with some retry/timeout options
     to give it some leeway.
-    In the event of a 404, try looking for the previous year's file, in case
-    this year's forecast isn't out yet.
+    In addition, perform logic to:
+    - Skip downloading if a processed file already exists
+    - If a year's data doesn't exist yet (e.g. very early in a new year), try
+     looking for the previous year's file
     """
     #TODO: catch sudden change in case for GEBCO, this changed between 2025 and 2026 for example
     #TODO: try on 404
@@ -129,23 +113,31 @@ def main():
     success = 0
     for year in years_to_try:
         if success == 0:
-            try:
-                output_location = download_gebco_for_specified_year(
-                    str(year), 
-                    GEBCO_URL_PATTERN,
-                    RAW_OUTPUT_FILENAME_PREFIX,
-                    RAW_OUTPUT_DIRECTORY,
-                    PROCESSED_OUTPUT_FILENAME_PREFIX,
-                    PROCESSED_OUTPUT_DIRECTORY,
-                    )
-                # store GEBCO file name somewhere that later workflow steps can access
-                write_gebco_filename_to_file(GEBCO_RETRIEVED_FILE_NAME_STORE, output_location)
+            # check a processed GEBCO doesn't already exist
+            processed_gebco = f"{PROCESSED_OUTPUT_DIRECTORY}/"\
+                f"{PROCESSED_OUTPUT_FILENAME_PREFIX}_{year}.nc"
+            if Path(processed_gebco).is_file():
+                # assume valid because it's in a 'final' location which should be controlled
+                logger.info(f"A processed GEBCO file for year {year} exists "
+                            f"at {processed_gebco}")
+                write_gebco_filename_to_file(GEBCO_RETRIEVED_FILE_NAME_STORE, processed_gebco)
                 success += 1
-            except requests.exceptions.HTTPError as error:
-                logger.error(error)
-                url_for_logs = GEBCO_URL_PATTERN.replace("CURRENTYEAR", str(year))
-                logger.error(f"Error when downloading from {url_for_logs} - trying earlier year")
-                continue
+            else:
+                try:
+                    output_location = download_gebco_for_specified_year(
+                        str(year), 
+                        GEBCO_URL_PATTERN,
+                        RAW_OUTPUT_FILENAME_PREFIX,
+                        RAW_OUTPUT_DIRECTORY,
+                        )
+                    # store GEBCO file name somewhere that later workflow steps can access
+                    write_gebco_filename_to_file(GEBCO_RETRIEVED_FILE_NAME_STORE, output_location)
+                    success += 1
+                except requests.exceptions.HTTPError as error:
+                    logger.error(error)
+                    url_for_logs = GEBCO_URL_PATTERN.replace("CURRENTYEAR", str(year))
+                    logger.error(f"Error when downloading from {url_for_logs} - trying earlier year")
+                    continue
         else:
             # stop once you've successfully downloaded a GEBCO file
             break
