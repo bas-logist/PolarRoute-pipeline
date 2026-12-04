@@ -40,7 +40,7 @@
             {% for R, R_INFO in REGIONS.items() %}
                 {% for NEEDED_VALUE in ["lat_min", "lat_max", "long_min", "long_max", "cell_width", "cell_height", "split_depth", "minimum_datapoints"] %}
                     {% if NEEDED_VALUE not in R_INFO %}
-                        {{ raise("Required key missing from set-file REGIONS entry { R }: { NEEDED_VALUE }") }}
+                        {{ raise("Required key missing from set-file REGIONS entry " + R + ": " + NEEDED_VALUE) }}
                     {% endif %}
                 {% endfor %}
             {% endfor %}
@@ -48,7 +48,7 @@
             {% for V, V_INFO in VESSELS.items() %}
                 {% for NEEDED_VALUE in ["vessel_type", "max_speed", "unit", "beam", "hull_type", "neighbour_splitting", "force_limit", "max_ice_conc", "min_depth", "excluded_zones"] %}
                     {% if NEEDED_VALUE not in V_INFO %}
-                        {{ raise("Required key missing from set-file VESSELS entry { V }: { NEEDED_VALUE }") }}
+                        {{ raise("Required key missing from set-file VESSELS entry " +  V + ": " + NEEDED_VALUE) }}
                     {% endif %}
                 {% endfor %}
             {% endfor %}
