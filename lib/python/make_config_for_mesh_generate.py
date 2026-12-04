@@ -1,8 +1,10 @@
+import copy
 import os
 import logging
 import json
 import sys
 from pathlib import Path
+
 
 # setup logging
 logging.basicConfig(level=logging.INFO)
@@ -65,7 +67,7 @@ def create_amsr_section(amsr_default_params: dict, data_folder: str,
                     {valid_regions.join(", ")}"
             )
         raise ValueError
-    amsr_default_params_regional = amsr_default_params.deepcopy()
+    amsr_default_params_regional = copy.deepcopy(amsr_default_params)
     amsr_default_params_regional["folder"] = f"{data_folder}/{region}"
     amsr_default_params_regional["hemisphere"] = region
     logger.info(f"Formatted AMSR sea ice data section for {region} as: ")
@@ -77,7 +79,7 @@ def main():
     # grab the lat-lon dictionary from the user's set-file inputs
     logger.info("Loading the REGIONS cylc variable")
     regions = convert_cylc_env_to_python_dict(REGIONS)
-    region_details = regions["REGION"]
+    region_details = regions[REGION]
     logger.info("Creating a config file for mesh_generate for region:")
     logger.info(region_details)
 
@@ -97,14 +99,17 @@ def main():
     # get GEBCO details, and format GEBCO source for JSON
     logger.info("Formatting the 'gebco' data source section of the JSON")
     gebco_file_name = parse_gebco_filename_from_file(GEBCO_PROCESSED_FILE_NAME_STORE)
-    gebco_default_params = json.load(GEBCO_DEFAULT_PARAMS)
+    with open(GEBCO_DEFAULT_PARAMS) as gebco_f:
+        gebco_default_params = json.load(gebco_f)
+
     gebco_default_params["file"] = str(gebco_file_name)
     gebco_data_source = {"loader": "GEBCO", "params": gebco_default_params}
 
     # get AMSR details, and format the AMSR data source for the final JSON config
     # just pass 'north' and 'south' files together for now, until told otherwise
     logger.info("Formatting the 'amsr' data source sections of the JSON")
-    amsr_default_params = json.load(AMSR_DEFAULT_PARAMS)
+    with open(AMSR_DEFAULT_PARAMS) as amsr_f:
+        amsr_default_params = json.load(amsr_f)
 
     try:
         amsr_default_params_north = create_amsr_section(
@@ -122,7 +127,8 @@ def main():
 
     # get DUACS details, and format the DUACS source for the final JSON config
     logger.info("Formatting the 'duacs_currents' data source section of the JSON")
-    duacs_default_params = json.load(DUACS_DEFAULT_PARAMS)
+    with open(DUACS_DEFAULT_PARAMS) as duacs_f:
+        duacs_default_params = json.load(duacs_f)
     duacs_default_params["folder"] = DUACS_DATA_FOLDER
     duacs_data_source = {"loader": "duacs_currents", "params": duacs_default_params}
 
@@ -141,7 +147,7 @@ def main():
     # write out to MESH_CONFIG_FULLPATH
     logger.info("Mesh generation config created: ")
     logger.info(output_dict)
-    logger.info("Writing mesh generation config to: {MESH_CONFIG_FULLPATH}")
+    logger.info(f"Writing mesh generation config to: {MESH_CONFIG_FULLPATH}")
     with open(MESH_CONFIG_FULLPATH, "w") as outpath:
         json.dump(output_dict, outpath, indent=4)
 

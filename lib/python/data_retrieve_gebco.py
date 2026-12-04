@@ -60,7 +60,7 @@ def download_gebco_for_specified_year(year: str,
             response.raise_for_status()
             logger.info(f"Downloading GEBCO data from {download_url} to {download_location}")
             with open(download_location, mode="wb") as file:
-                for chunk in response.iter_content(chunk_size=10 * 1024):
+                for chunk in response.iter_content(chunk_size=5 * 1024):
                     file.write(chunk)
         logger.info(f"GEBCO data finished saving to: {download_location}")
         return download_location
