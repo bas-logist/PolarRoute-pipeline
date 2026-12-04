@@ -56,13 +56,12 @@ def download_gebco_for_specified_year(year: str,
             allowed_methods={'GET'}
         )
         s.mount(download_url, HTTPAdapter(max_retries=retries))
-        response = requests.get(download_url, stream=True, timeout=timeout)
-        response.raise_for_status()
-
-        logger.info(f"Downloaded GEBCO data from {download_url} to {download_location}")
-        with open(download_location, mode="wb") as file:
-            for chunk in response.iter_content(chunk_size=10 * 1024):
-                file.write(chunk)
+        with requests.get(download_url, stream=True, timeout=timeout) as response:
+            response.raise_for_status()
+            logger.info(f"Downloading GEBCO data from {download_url} to {download_location}")
+            with open(download_location, mode="wb") as file:
+                for chunk in response.iter_content(chunk_size=10 * 1024):
+                    file.write(chunk)
         logger.info(f"GEBCO data finished saving to: {download_location}")
         return download_location
 

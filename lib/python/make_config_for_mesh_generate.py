@@ -98,7 +98,7 @@ def main():
     logger.info("Formatting the 'gebco' data source section of the JSON")
     gebco_file_name = parse_gebco_filename_from_file(GEBCO_PROCESSED_FILE_NAME_STORE)
     gebco_default_params = json.load(GEBCO_DEFAULT_PARAMS)
-    gebco_default_params["file"] = gebco_file_name
+    gebco_default_params["file"] = str(gebco_file_name)
     gebco_data_source = {"loader": "GEBCO", "params": gebco_default_params}
 
     # get AMSR details, and format the AMSR data source for the final JSON config

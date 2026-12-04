@@ -110,7 +110,7 @@ def main():
 
     # if a processed GEBCO file already exists in our datastore, skip this
     # pipeline step. If it doesn't exist, make it by processing our raw file.
-    raw_file_year = raw_file.split("_")[-1].split(".")[0]
+    raw_file_year = str(raw_file).split("_")[-1].split(".")[0]
     processed_file_path = f"{PROCESSED_OUTPUT_DIRECTORY}/"\
         f"{PROCESSED_OUTPUT_FILENAME_PREFIX}_{raw_file_year}.nc"
 
@@ -121,7 +121,7 @@ def main():
         write_gebco_filename_to_file(GEBCO_PROCESSED_FILE_NAME_STORE, processed_file_path)
     else:
         # Processed output doesn't exist yet - create it by dropping columns from the raw input
-        dataset = open_dataset_with_error_handling(raw_file, "raw")
+        dataset = open_dataset_with_error_handling(str(raw_file), "raw")
         dataset = drop_gebco_netcdf_vars(KEEP_VARS, dataset)
         dataset.to_netcdf(processed_file_path)
         # now write the GEBCO outpath to a handy file so later steps can find it
