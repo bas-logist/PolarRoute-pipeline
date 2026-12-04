@@ -26,14 +26,33 @@ MESH_CONFIG_FULLPATH = os.getenv("MESH_CONFIG_FULLPATH")
 
 def convert_cylc_env_to_python_dict(env_var: str):
     """
-    We can't just read our env variables straight to JSON  because cylc turns
-     double-quotes into single-quotes. Do string replace first.
+    set-file needs everything to be strings by default, and cylc also likes
+    to turn single quotes into double quotes.
+    Do string replace on the single-quotes so we can make the dictionary.
     """
     env_var = env_var.replace("\'", "\"")
     env_var_loaded = json.loads(env_var)
     logger.info("Loaded environment variable:")
     logger.info(env_var_loaded)
     return env_var_loaded
+
+
+# TODO: correct the types for the set-file entry for the region
+def correct_types_in_region_dict(region_dict):
+    """
+    set-file needs everything to be strings by default, which is a problem 
+     as MeshiPhi expects certain data types.
+     Correct the types prior to writing out to a JSON config file.
+
+     Example:
+     Failed validating 'type' in schema['properties']['splitting']['properties']['split_depth']:
+    {'type': 'integer'}
+
+    On instance['splitting']['split_depth']:
+    '6'
+
+    """
+    pass
 
 
 def parse_gebco_filename_from_file(file_containing_name: str):
@@ -80,6 +99,7 @@ def main():
     logger.info("Loading the REGIONS cylc variable")
     regions = convert_cylc_env_to_python_dict(REGIONS)
     region_details = regions[REGION]
+    region_details = correct_types_in_region_dict(region_details)
     logger.info("Creating a config file for mesh_generate for region:")
     logger.info(region_details)
 

@@ -12,6 +12,7 @@ VESSEL = os.getenv("VESSEL")
 VESSELS = os.getenv("VESSELS")
 VESSEL_CONFIG_FULLPATH = os.getenv("VESSEL_CONFIG_FULLPATH")
 
+
 def convert_cylc_env_to_python_dict(env_var: str):
     """
     We can't just read our env variables straight to JSON  because cylc turns
@@ -24,10 +25,21 @@ def convert_cylc_env_to_python_dict(env_var: str):
     return env_var_loaded
 
 
+def correct_types_in_vessel_dict(vessel):
+    """
+    set-file needs everything to be strings by default, which is a problem 
+     as MeshiPhi expects certain data types.
+     Correct the types prior to writing out to a JSON config file.
+    """
+    #TODO: write this!
+    pass
+
+
 def main():
     logger.info("Loading the VESSELS cylc variable")
     vessels = convert_cylc_env_to_python_dict(VESSELS)
     vessel_details = vessels["VESSEL"]
+    vessel_details = correct_types_in_vessel_dict(vessel_details)
     logger.info("Creating a config file for mesh_generate for vessel:")
     logger.info(vessel_details)
 

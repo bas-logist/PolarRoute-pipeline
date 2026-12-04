@@ -40,7 +40,7 @@ class TestDownloadGebcoForCurrentYear:
         # test based on what is logged
         output_filename = f"{raw_output_filename_prefix}_{current_year}.nc"
         assert f"Preparing to download GEBCO data from {gebco_url_pattern} to {raw_output_directory}/{output_filename}" in caplog.text
-        assert f"Downloaded GEBCO data from {gebco_url_pattern} to {raw_output_directory}/{output_filename}" in caplog.text
+        assert f"Downloading GEBCO data from {gebco_url_pattern} to {raw_output_directory}/{output_filename}" in caplog.text
         assert f"GEBCO data finished saving to: {raw_output_directory}/{output_filename}" in caplog.text
 
     def test_function_raises_error_if_404(self, caplog):
