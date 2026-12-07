@@ -47,14 +47,12 @@ Directories and their intended uses are as follows:
 | Variable | Defined in | Change frequency | Persistent? | Purpose |
 | ------------- | ------------- | ------------- | ------------- | ------------- |
 | DATASTORE  | environment.cylc | Daily | Yes | Stores downloaded reference files, e.g. from Copernicus, which may be reused by multiple pipeline runs in a single day. |
-| ENVIRONMENTAL_CONFIGS | environment.cylc | Monthly/yearly | Yes | JSONs which defines which files in DATASTORE need loading and applying to each pipeline run, based on information such as region. |
-| VESSEL_CONFIGS | environment.cylc |  Monthly/yearly | Yes | JSONs which set physical parameters of each vessel (1 vessel per file). |
-| WAYPOINT_STATIC_CONFIGS | environment.cylc | Monthly/yearly | Yes | Static files for waypoints which rarely need changing, and are not updated by pipeline runs. |
-| CYLC_WORKFLOW_SHARE_DIR | cylc built-in variable | Per run | **No** | Temporary location which is shared between all steps in 1 pipeline run. |
 | CHECKPOINT | environment.cylc | Per run | Yes | Stores files which are computationally expensive to create from scratch. Optional skip-points in the pipeline allow you to start from these files, if they meet certain criteria. |
 | STAGING | environment.cylc | Per **fully completed** run | Yes | Files in here are 'final' and ready to push. |
 | PUSH | environment.cylc | Per **fully completed** run | Yes | The production location used by SIIS and PolarRoute-server. Integrity-checking data and sending it to this location is one of the *final* steps in the pipeline. |
-
+| DEFAULT_CONFIGS | environment.cylc | Monthly/yearly | Yes | JSONs containing default MeshiPhi options, used to create final MeshiPhi configs. |
+| PIPELINE_CREATED_CONFIGS | environment.cylc | Per run | Yes | JSONs created based on user inputs and files from DEFAULT_CONFIGS, used in calls to MeshiPhi. |
+| CYLC_WORKFLOW_SHARE_DIR | cylc built-in variable | Per run | **No** | Temporary location which is shared between all steps in 1 pipeline run. |
 
 ## The structure of DATASTORE
 
