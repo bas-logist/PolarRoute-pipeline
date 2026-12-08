@@ -20,7 +20,7 @@ GEBCO_DEFAULT_PARAMS = os.getenv("GEBCO_DEFAULT_PARAMS")
 AMSR_DEFAULT_PARAMS = os.getenv("AMSR_DEFAULT_PARAMS")
 AMSR_DIRECTORY = os.getenv("AMSR_DIRECTORY")
 DUACS_DEFAULT_PARAMS = os.getenv("DUACS_DEFAULT_PARAMS")
-DUACS_DATA_FOLDER = os.getenv("DUACS_DATA_FOLDER")
+DUACS_DIRECTORY = os.getenv("DUACS_DIRECTORY")
 # the output file
 MESH_CONFIG_FULLPATH = os.getenv("MESH_CONFIG_FULLPATH")
 
@@ -120,7 +120,7 @@ def main():
     logger.info("Formatting the 'duacs_currents' data source section of the JSON")
     with open(DUACS_DEFAULT_PARAMS) as duacs_f:
         duacs_default_params = json.load(duacs_f)
-    duacs_default_params["folder"] = DUACS_DATA_FOLDER
+    duacs_default_params["folder"] = DUACS_DIRECTORY
     duacs_data_source = {"loader": "duacs_currents", "params": duacs_default_params}
 
     # format final JSON
