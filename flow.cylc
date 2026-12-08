@@ -68,7 +68,7 @@
                         create_output_directories => data_set_up_copernicus_credentials => data_retrieve_duacs => data_subset_duacs
                         create_output_directories => data_retrieve_gebco => data_edit_gebco
                         create_output_directories => data_retrieve_amsr
-                        data_subset_duacs & data_retrieve_amsr => check_datastore_manifest => make_config_for_mesh_generate_{{ RV["region"] }} => mesh_generate_{{ RV["region"] }} => 
+                        data_subset_duacs & data_retrieve_amsr & data_edit_gebco => check_datastore_manifest => make_config_for_mesh_generate_{{ RV["region"] }} => mesh_generate_{{ RV["region"] }} => 
                     {% endif %}
                     make_config_for_vessel_add_{{ RV["vessel"] }} => vessel_add_{{ RV["region"] }}_{{ RV["vessel"] }} => \
                 {% endif %}
@@ -158,9 +158,7 @@
         [[[environment]]]
             REGION = "{{ RV["region"] }}"
             REGIONS = "{{ REGIONS }}"
-            #TODO: changed temporarily
-            #GEBCO_PROCESSED_FILE_NAME_STORE = "${CYLC_WORKFLOW_SHARE_DIR}/processed_gebco_to_use.txt"
-            GEBCO_PROCESSED_FILE_NAME_STORE = "${DATASTORE}/bathymetry/gebco/gebco_name.txt"
+            GEBCO_PROCESSED_FILE_NAME_STORE = "${CYLC_WORKFLOW_SHARE_DIR}/processed_gebco_to_use.txt"
             GEBCO_DEFAULT_PARAMS = "${DEFAULT_CONFIGS}/gebco_default_params.json"
             AMSR_DIRECTORY = "${DATASTORE}/sic/amsr2"
             AMSR_DEFAULT_PARAMS = "${DEFAULT_CONFIGS}/amsr_default_params.json"

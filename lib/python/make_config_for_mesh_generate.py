@@ -74,10 +74,6 @@ def main():
     logger.info("Creating a config file for mesh_generate for region:")
     logger.info(region_details)
 
-    # add defaults to lat-lon dictionary
-    region_details["start_time"] = "TODAY - 3"
-    region_details["end_time"] = "TODAY - 1"
-
     # rejig user input so the splitting info is in its own dictionary
     logger.info("Formatting the 'splitting' section of the JSON")
     splitting_details = {
