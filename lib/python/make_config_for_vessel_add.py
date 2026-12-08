@@ -1,25 +1,23 @@
 import os
 import logging
 import json
-import sys
-from pathlib import Path
-from decimal import Decimal
 
-from utils.set_file_utils import convert_cylc_env_to_python_dict, correct_types_in_vessel_dict
+from utils.set_file_utils import convert_cylc_env_to_python_dict, \
+    correct_types_in_vessel_dict
 
 
 # setup logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-VESSEL = os.getenv("VESSEL")
-VESSELS = os.getenv("VESSELS")
-VESSEL_CONFIG_FULLPATH = os.getenv("VESSEL_CONFIG_FULLPATH")
+VESSEL = os.environ["VESSEL"]
+VESSELS = os.environ["VESSELS"]
+VESSEL_CONFIG_FULLPATH = os.environ["VESSEL_CONFIG_FULLPATH"]
 
 def main():
     logger.info("Loading the VESSELS cylc variable")
     vessels = convert_cylc_env_to_python_dict(VESSELS)
-    vessel_details = vessels["VESSEL"]
+    vessel_details = vessels[VESSEL]
     vessel_details = correct_types_in_vessel_dict(vessel_details)
     logger.info("Creating a config file for mesh_generate for vessel:")
     logger.info(vessel_details)

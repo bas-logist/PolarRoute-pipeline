@@ -1,7 +1,8 @@
 import os
 import logging
 import sys
-import json
+from utils.set_file_utils import convert_cylc_env_to_python_dict, \
+    correct_types_in_region_dict, correct_types_in_vessel_dict
 
 # setup logging
 logging.basicConfig(level=logging.INFO)
@@ -10,17 +11,6 @@ logger = logging.getLogger(__name__)
 REGIONS = os.getenv("REGIONS")
 VESSELS = os.getenv("VESSELS")
 REGIONS_VESSELS = os.getenv("REGIONS_VESSELS")
-
-def convert_cylc_env_to_python_dict(env_var: str):
-    """
-    We can't just read our env variables straight to JSON because cylc turns
-     double-quotes into single-quotes. Do string replace first.
-    """
-    env_var = env_var.replace("\'", "\"")
-    env_var_loaded = json.loads(env_var)
-    logger.info("Loaded environment variable:")
-    logger.info(env_var_loaded)
-    return env_var_loaded
 
 
 def main():
@@ -51,6 +41,24 @@ def main():
         sys.exit()
     else:
         logger.info("Region validation passed")
+
+    # check that types in 'regions' and 'vessels' can cast to the type we need later
+    try:
+        regions = correct_types_in_region_dict(regions)
+    except:
+        logger.error("Some entries in the REGIONS dictionary can't be \
+                     converted to MeshiPhi-compatible data types, please \
+                     check for typos.")
+        sys.exit()
+    
+    try:
+        vessels = correct_types_in_vessel_dict(vessels)
+    except:
+        logger.error("Some entries in the VESSELS dictionary can't be \
+                     converted to PolarRoute-compatible data types, please \
+                     check for typos.")
+        sys.exit()
+
 
 if __name__ == "__main__":
     main()

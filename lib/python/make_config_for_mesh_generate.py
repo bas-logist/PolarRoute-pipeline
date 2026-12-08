@@ -4,7 +4,8 @@ import logging
 import json
 import sys
 from pathlib import Path
-from utils.set_file_utils import convert_cylc_env_to_python_dict, correct_types_in_region_dict, correct_types_in_splitting_dict
+from utils.set_file_utils import convert_cylc_env_to_python_dict, \
+    correct_types_in_region_dict, correct_types_in_splitting_dict
 
 
 # setup logging
@@ -13,16 +14,16 @@ logger = logging.getLogger(__name__)
 
 # lots of inputs - region information, plus default settings for many
 # MeshiPhi loaders
-REGION = os.getenv("REGION")
-REGIONS = os.getenv("REGIONS")
-GEBCO_PROCESSED_FILE_NAME_STORE = os.getenv("GEBCO_PROCESSED_FILE_NAME_STORE")
-GEBCO_DEFAULT_PARAMS = os.getenv("GEBCO_DEFAULT_PARAMS")
-AMSR_DEFAULT_PARAMS = os.getenv("AMSR_DEFAULT_PARAMS")
-AMSR_DIRECTORY = os.getenv("AMSR_DIRECTORY")
-DUACS_DEFAULT_PARAMS = os.getenv("DUACS_DEFAULT_PARAMS")
-DUACS_DIRECTORY = os.getenv("DUACS_DIRECTORY")
+REGION = os.environ["REGION"]
+REGIONS = os.environ["REGIONS"]
+GEBCO_PROCESSED_FILE_NAME_STORE = os.environ["GEBCO_PROCESSED_FILE_NAME_STORE"]
+GEBCO_DEFAULT_PARAMS = os.environ["GEBCO_DEFAULT_PARAMS"]
+AMSR_DEFAULT_PARAMS = os.environ["AMSR_DEFAULT_PARAMS"]
+AMSR_DIRECTORY = os.environ["AMSR_DIRECTORY"]
+DUACS_DEFAULT_PARAMS = os.environ["DUACS_DEFAULT_PARAMS"]
+DUACS_DIRECTORY = os.environ["DUACS_DIRECTORY"]
 # the output file
-MESH_CONFIG_FULLPATH = os.getenv("MESH_CONFIG_FULLPATH")
+MESH_CONFIG_FULLPATH = os.environ["MESH_CONFIG_FULLPATH"]
 
 
 def parse_gebco_filename_from_file(file_containing_name: str):

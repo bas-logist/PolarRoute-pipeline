@@ -68,9 +68,9 @@
                         create_output_directories => data_set_up_copernicus_credentials => data_retrieve_duacs => data_subset_duacs
                         create_output_directories => data_retrieve_gebco => data_edit_gebco
                         create_output_directories => data_retrieve_amsr
-                        data_subset_duacs & data_retrieve_amsr & data_edit_gebco => check_datastore_manifest => make_config_for_create_mesh_{{ RV["region"] }} => mesh_generate_{{ RV["region"] }} => 
+                        data_subset_duacs & data_retrieve_amsr => check_datastore_manifest => make_config_for_mesh_generate_{{ RV["region"] }} => mesh_generate_{{ RV["region"] }} => 
                     {% endif %}
-                    vessel_add_{{ RV["region"] }}_{{ RV["vessel"] }} => \
+                    make_config_for_vessel_add_{{ RV["vessel"] }} => vessel_add_{{ RV["region"] }}_{{ RV["vessel"] }} => \
                 {% endif %}
                 metadata_get_list_of_files_{{ RV["region"] }}_{{ RV["vessel"] }} =>
             {% endfor %}
@@ -96,7 +96,7 @@
         # Ensure the directories we intend to write to, exist already
         script = ${PYTHON_PATH} -c 'import create_output_directories; create_output_directories.main()'
         [[[environment]]]
-            DIRECTORIES = "${DATASTORE},${CHECKPOINT},${STAGING}"
+            DIRECTORIES = "${DATASTORE},${CHECKPOINT},${STAGING},${PIPELINE_CREATED_CONFIGS}"
 {% for RV in REGIONS_VESSELS %}
     [[data_retrieve_amsr]]
         script = data_retrieve_amsr.sh
@@ -132,7 +132,8 @@
             # A value of 0 means only look this year
             GEBCO_YEAR_RECURSION = "2"
             RAW_OUTPUT_FILENAME_PREFIX = "gebco_raw_download"
-            RAW_OUTPUT_DIRECTORY = "${CYLC_WORKFLOW_SHARE_DIR}"
+            #RAW_OUTPUT_DIRECTORY = "${CYLC_WORKFLOW_SHARE_DIR}"
+            RAW_OUTPUT_DIRECTORY = "${DATASTORE}"
             PROCESSED_OUTPUT_FILENAME_PREFIX = "gebco_global"
             # Use a highly-controlled directory for PROCESSED_OUTPUT_DIRECTORY (cleaned data only)
             PROCESSED_OUTPUT_DIRECTORY = "${DATASTORE}/bathymetry/gebco"
@@ -152,12 +153,14 @@
         script = ${PYTHON_PATH} -c 'import check_datastore_manifest; check_datastore_manifest.main()'
         [[[environment]]]
             WORK_DIRECTORY = "${CYLC_WORKFLOW_SHARE_DIR}"
-    [[ made_config_for_mesh_generate_{{ RV["region"] }} ]]
+    [[ make_config_for_mesh_generate_{{ RV["region"] }} ]]
         script = ${PYTHON_PATH} -c 'import make_config_for_mesh_generate; make_config_for_mesh_generate.main()'
         [[[environment]]]
             REGION = "{{ RV["region"] }}"
             REGIONS = "{{ REGIONS }}"
-            GEBCO_PROCESSED_FILE_NAME_STORE = "${CYLC_WORKFLOW_SHARE_DIR}/processed_gebco_to_use.txt"
+            #TODO: changed temporarily
+            #GEBCO_PROCESSED_FILE_NAME_STORE = "${CYLC_WORKFLOW_SHARE_DIR}/processed_gebco_to_use.txt"
+            GEBCO_PROCESSED_FILE_NAME_STORE = "${DATASTORE}/bathymetry/gebco/gebco_name.txt"
             GEBCO_DEFAULT_PARAMS = "${DEFAULT_CONFIGS}/gebco_default_params.json"
             AMSR_DIRECTORY = "${DATASTORE}/sic/amsr2"
             AMSR_DEFAULT_PARAMS = "${DEFAULT_CONFIGS}/amsr_default_params.json"
@@ -176,11 +179,11 @@
         [[[environment]]]
             VESSEL = "{{ RV["vessel"] }}"
             VESSELS = "{{ VESSELS }}"
-            VESSEL_CONFIG_FULLPATH = "${CREATED_CONFIGS}/{{ RV["vessel"] }}.config.json"
+            VESSEL_CONFIG_FULLPATH = "${PIPELINE_CREATED_CONFIGS}/{{ RV["vessel"] }}.config.json"
     [[ vessel_add_{{ RV["region"] }}_{{ RV["vessel"] }} ]]
         script = "vessel_add.sh"
         [[[environment]]]
-            VESSEL_CONFIG_FULLPATH = "${CREATED_CONFIGS}/{{ RV["vessel"] }}.config.json"
+            VESSEL_CONFIG_FULLPATH = "${PIPELINE_CREATED_CONFIGS}/{{ RV["vessel"] }}.config.json"
             REGION_MESH_FULLPATH = "${CHECKPOINT}/amsr_{{ RV["region"] }}.mesh.json"
             OUTPUT_DIRECTORY = "${CYLC_WORKFLOW_SHARE_DIR}"
             OUTPUT_FILENAME = "amsr_{{ RV["region"] }}_{{ RV["vessel"] }}.vessel.json"

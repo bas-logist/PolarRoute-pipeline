@@ -1,6 +1,5 @@
 import os
 import logging
-import argparse
 import glob
 import xarray
 
