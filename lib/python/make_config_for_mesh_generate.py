@@ -4,6 +4,7 @@ import logging
 import json
 import sys
 from pathlib import Path
+from utils.set_file_utils import convert_cylc_env_to_python_dict, correct_types_in_region_dict, correct_types_in_splitting_dict
 
 
 # setup logging
@@ -22,37 +23,6 @@ DUACS_DEFAULT_PARAMS = os.getenv("DUACS_DEFAULT_PARAMS")
 DUACS_DATA_FOLDER = os.getenv("DUACS_DATA_FOLDER")
 # the output file
 MESH_CONFIG_FULLPATH = os.getenv("MESH_CONFIG_FULLPATH")
-
-
-def convert_cylc_env_to_python_dict(env_var: str):
-    """
-    set-file needs everything to be strings by default, and cylc also likes
-    to turn single quotes into double quotes.
-    Do string replace on the single-quotes so we can make the dictionary.
-    """
-    env_var = env_var.replace("\'", "\"")
-    env_var_loaded = json.loads(env_var)
-    logger.info("Loaded environment variable:")
-    logger.info(env_var_loaded)
-    return env_var_loaded
-
-
-# TODO: correct the types for the set-file entry for the region
-def correct_types_in_region_dict(region_dict):
-    """
-    set-file needs everything to be strings by default, which is a problem 
-     as MeshiPhi expects certain data types.
-     Correct the types prior to writing out to a JSON config file.
-
-     Example:
-     Failed validating 'type' in schema['properties']['splitting']['properties']['split_depth']:
-    {'type': 'integer'}
-
-    On instance['splitting']['split_depth']:
-    '6'
-
-    """
-    pass
 
 
 def parse_gebco_filename_from_file(file_containing_name: str):
@@ -113,6 +83,7 @@ def main():
         "split_depth": region_details["split_depth"],
         "minimum_datapoints": region_details["minimum_datapoints"]
         }
+    splitting_details = correct_types_in_splitting_dict(splitting_details)
     del region_details["split_depth"]
     del region_details["minimum_datapoints"]
     
