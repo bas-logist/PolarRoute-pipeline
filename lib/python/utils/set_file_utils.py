@@ -26,10 +26,21 @@ def correct_types_in_region_dict(region_dict):
     Correct the types prior to writing out to a JSON config file.
     """
     need_to_be_floats = ["lat_min", "lat_max", "long_min", "long_max", "cell_width", "cell_height"]
+    need_to_be_string = ["start_time", "end_time"]
+    required = ["lat_min", "lat_max", "long_min", "long_max", "cell_width", "cell_height", "start_time", "end_time"]
 
     for key, value in region_dict.items():
-        if key in need_to_be_floats:
+        if key in need_to_be_string:
+            region_dict[key] = str(value)
+        elif key in need_to_be_floats:
             region_dict[key] = float(value)
+
+    for i in required:
+        if i not in region_dict:
+            err_msg = f"Missing mandatory value for region config: {i}"
+            logger.error(err_msg)
+            raise KeyError(err_msg)
+    
     return region_dict
 
 
@@ -53,14 +64,26 @@ def correct_types_in_vessel_dict(vessel: dict):
     Correct the types prior to writing out to a JSON config file.
     Based on: https://github.com/bas-logist/PolarRoute/blob/v1.2.0/polar_route/config_validation/vessel_schema.py
     """
-    need_to_be_floats = ["max_speed", "beam", "force_limit", "max_ice_conc", "min_depth", "max_wave"]
+    need_to_be_string = ["vessel_type", "unit"]
+    need_to_be_float = ["max_speed", "beam", "force_limit", "max_ice_conc", "min_depth", "max_wave"]
     need_to_be_bool = ["neighbour_splitting"]
-    # TODO: check whether I need to transform arrays too
     need_to_be_list_of_strings = ["excluded_zones"]
+    required = ["vessel_type", "max_speed", "unit"]
 
     for key, value in vessel.items():
-        if key in need_to_be_floats:
+        if key in need_to_be_string:
+            vessel[key] = str(value)
+        elif key in need_to_be_float:
             vessel[key] = float(value)
         elif key in need_to_be_bool:
             vessel[key] = bool(value)
+        elif key in need_to_be_list_of_strings:
+            vessel[key] = [str(i) for i in value]
+
+    for i in required:
+        if i not in vessel:
+            err_msg = f"Missing mandatory value for vessel config: {i}"
+            logger.error(err_msg)
+            raise KeyError(err_msg)
+        
     return vessel    
