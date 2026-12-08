@@ -50,8 +50,8 @@ Directories and their intended uses are as follows:
 | CHECKPOINT | environment.cylc | Per run | Yes | Stores files which are computationally expensive to create from scratch. Optional skip-points in the pipeline allow you to start from these files, if they meet certain criteria. |
 | STAGING | environment.cylc | Per **fully completed** run | Yes | Files in here are 'final' and ready to push. |
 | PUSH | environment.cylc | Per **fully completed** run | Yes | The production location used by SIIS and PolarRoute-server. Integrity-checking data and sending it to this location is one of the *final* steps in the pipeline. |
-| DEFAULT_CONFIGS | environment.cylc | Monthly/yearly | Yes | JSONs containing default MeshiPhi options, used to create final MeshiPhi configs. |
-| PIPELINE_CREATED_CONFIGS | environment.cylc | Per run | Yes | JSONs created based on user inputs and files from DEFAULT_CONFIGS, used in calls to MeshiPhi. |
+| DEFAULT_CONFIGS | environment.cylc | Monthly/yearly | Yes | JSONs containing default MeshiPhi options, used to create final MeshiPhi and PolarRoute configs. |
+| PIPELINE_CREATED_CONFIGS | environment.cylc | Per run | Yes | JSONs created based on user inputs and files from DEFAULT_CONFIGS, used in calls to MeshiPhi and PolarRoute. |
 | CYLC_WORKFLOW_SHARE_DIR | cylc built-in variable | Per run | **No** | Temporary location which is shared between all steps in 1 pipeline run. |
 
 ## The structure of DATASTORE

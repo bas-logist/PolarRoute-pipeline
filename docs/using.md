@@ -27,7 +27,7 @@ The options:
 | ------------- | ------------- | ------------- |
 | PROVISIONING | String correponding to a file in 'provisioning' | Used to load appropriate resource settings for your current compute environment. A default one for working on a laptop is 'localhost' |
 | REGIONS | Python-style dictionary-of-dictionaries, containing human-readable region names as keys (e.g. 'south'), and dictionaries of config data such as lat-lon | Used to create configuration files to run MeshiPhi region mesh creation |
-| VESSELS | Python-style dictionary-of-dictionaries, containing human-readable vessel names as keys (e.g. 'SDA'), and dictionaries of config data such as maximum speed | Used to create configuration files to run MeshiPhi vessel mesh creation |
+| VESSELS | Python-style dictionary-of-dictionaries, containing human-readable vessel names as keys (e.g. 'SDA'), and dictionaries of config data such as maximum speed | Used to create configuration files to run PolarRoute vessel mesh creation |
 | REGIONS_VESSELS  | Python-style list-of-dictionaries, each with keys "region" and "vessel" | Specifies which combinations of regions and vessels the pipeline should be run for. For example, you might want a mesh for vessel_1 in an Arctic region, but a mesh for vessel_2 somewhere in the Antarctic |
 | SKIP_OPTION | One of: "none", "region", "vessel" | Whether to run the full pipeline (option "none"), skip the region mesh creation step (option "region"), or skip vessel mesh creation (option "vessel") |
 | S3_UPLOAD | One of: "true", "false" | Whether to upload final results to an S3 bucket. Note you'll have to ensure all variables beginning 'S3_' in `environment.cylc` have been assigned values  |

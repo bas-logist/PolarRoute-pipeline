@@ -3,6 +3,8 @@ import logging
 import json
 import sys
 from pathlib import Path
+from decimal import Decimal
+from polar_route.utils import json_str
 
 # setup logging
 logging.basicConfig(level=logging.INFO)
@@ -25,14 +27,27 @@ def convert_cylc_env_to_python_dict(env_var: str):
     return env_var_loaded
 
 
-def correct_types_in_vessel_dict(vessel):
+def correct_types_in_vessel_dict(vessel: dict):
     """
-    set-file needs everything to be strings by default, which is a problem 
-     as MeshiPhi expects certain data types.
-     Correct the types prior to writing out to a JSON config file.
+    set-file needs everything to be strings by default, which is a problem, 
+    as PolarRoute expects certain data types.
+    Correct the types prior to writing out to a JSON config file.
+    Based on: https://github.com/bas-logist/PolarRoute/blob/v1.2.0/polar_route/config_validation/vessel_schema.py
     """
-    #TODO: write this!
-    pass
+    need_to_be_ints = []
+    need_to_be_floats = ["max_speed", "beam", "force_limit", "max_ice_conc", "min_depth", "max_wave"]
+    need_to_be_bool = ["neighbour_splitting"]
+    # TODO: check whether I need to transform arrays too
+    need_to_be_list_of_strings = ["excluded_zones"]
+
+    for key, value in vessel.items():
+        if key in need_to_be_ints:
+            vessel[key] = int(value)
+        elif key in need_to_be_floats:
+            vessel[key] = float(value)
+        elif key in need_to_be_bool:
+            vessel[key] = bool(value)
+    return vessel    
 
 
 def main():
