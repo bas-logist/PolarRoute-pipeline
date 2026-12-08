@@ -19,19 +19,13 @@ def main():
     vessels = convert_cylc_env_to_python_dict(VESSELS)
     vessel_details = vessels[VESSEL]
     vessel_details = correct_types_in_vessel_dict(vessel_details)
-    logger.info("Creating a config file for mesh_generate for vessel:")
+
+    # write out final JSON to VESSEL_CONFIG_FULLPATH
+    logger.info("Vessel configuration dictionary for PolarRoute created: ")
     logger.info(vessel_details)
-
-    # format final JSON
-    # it's simpler than the region one
-    output_dict = {str(VESSEL): vessel_details}
-
-    # write out to VESSEL_CONFIG_FULLPATH
-    logger.info("Vessel mesh generation config created: ")
-    logger.info(output_dict)
-    logger.info("Writing vessel mesh generation config to: {VESSEL_CONFIG_FULLPATH}")
+    logger.info("Writing vessel configuration to: {VESSEL_CONFIG_FULLPATH}")
     with open(VESSEL_CONFIG_FULLPATH, "w") as outpath:
-        json.dump(output_dict, outpath, indent=4)
+        json.dump(vessel_details, outpath, indent=4)
 
 if __name__ == "__main__":
     main()
