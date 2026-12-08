@@ -33,7 +33,7 @@ def parse_gebco_filename_from_file(file_containing_name: str):
     try:
         with open(file_containing_name, "r") as name_store:
             content = name_store.readlines()
-            file_name = Path(content[0])
+            file_name = Path(content[0].rstrip())
         return file_name
     except FileNotFoundError:
         # there can be valid reasons for this file to not exist yet
