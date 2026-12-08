@@ -7,7 +7,7 @@ try:
 except ImportError:
     s3fs = None
 
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.INFO, format='%(levelname)s:%(asctime)s %(message)s')
 logger = logging.getLogger(__name__)
 
 

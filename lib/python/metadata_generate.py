@@ -9,7 +9,7 @@ import yaml
 from datetime import datetime
 
 # setup logging
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.INFO, format='%(levelname)s:%(asctime)s %(message)s')
 logger = logging.getLogger(__name__)
 
 # Get relevant environment variables from parent pipeline process

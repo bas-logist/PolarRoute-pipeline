@@ -4,7 +4,7 @@ import glob
 import xarray
 
 # setup logging
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.INFO, format='%(levelname)s:%(asctime)s %(message)s')
 logger = logging.getLogger(__name__)
 
 DESCRIPTION = "Create a subset of an original DUACS NetCDF file, selecting only vgos and ugos variables"

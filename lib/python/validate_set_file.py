@@ -5,7 +5,7 @@ from utils.set_file_utils import convert_cylc_env_to_python_dict, \
     correct_types_in_region_dict, correct_types_in_vessel_dict
 
 # setup logging
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.INFO, format='%(levelname)s:%(asctime)s %(message)s')
 logger = logging.getLogger(__name__)
 
 REGIONS = os.getenv("REGIONS")

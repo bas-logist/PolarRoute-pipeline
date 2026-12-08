@@ -9,7 +9,7 @@ from utils.set_file_utils import convert_cylc_env_to_python_dict, \
 
 
 # setup logging
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.INFO, format='%(levelname)s:%(asctime)s %(message)s')
 logger = logging.getLogger(__name__)
 
 # lots of inputs - region information, plus default settings for many
