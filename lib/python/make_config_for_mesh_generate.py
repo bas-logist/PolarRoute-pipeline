@@ -26,7 +26,7 @@ DUACS_DIRECTORY = os.environ["DUACS_DIRECTORY"]
 MESH_CONFIG_FULLPATH = os.environ["MESH_CONFIG_FULLPATH"]
 
 
-def parse_gebco_filename_from_file(file_containing_name: str):
+def parse_filename_from_file(file_containing_name: str):
     """
     Have to get a lot of names of files FROM files (because they could 
     change year, date, e.t.c between runs...)
@@ -86,7 +86,7 @@ def main():
     
     # get GEBCO details, and format GEBCO source for JSON
     logger.info("Formatting the 'gebco' data source section of the JSON")
-    gebco_file_name = parse_gebco_filename_from_file(GEBCO_PROCESSED_FILE_NAME_STORE)
+    gebco_file_name = parse_filename_from_file(GEBCO_PROCESSED_FILE_NAME_STORE)
     with open(GEBCO_DEFAULT_PARAMS) as gebco_f:
         gebco_default_params = json.load(gebco_f)
 
