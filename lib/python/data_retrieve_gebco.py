@@ -6,19 +6,20 @@ import logging
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
-import xarray as xr
+import subprocess
+
 
 # setup logging
 logging.basicConfig(level=logging.INFO, format='%(levelname)s:%(asctime)s %(message)s')
 logger = logging.getLogger(__name__)
 
-GEBCO_URL_PATTERN = os.getenv("GEBCO_URL_PATTERN")
-GEBCO_YEAR_RECURSION = os.getenv("GEBCO_YEAR_RECURSION")
-RAW_OUTPUT_DIRECTORY = os.getenv("RAW_OUTPUT_DIRECTORY")
-RAW_OUTPUT_FILENAME_PREFIX = os.getenv("RAW_OUTPUT_FILENAME_PREFIX")
-PROCESSED_OUTPUT_DIRECTORY = os.getenv("PROCESSED_OUTPUT_DIRECTORY")
-PROCESSED_OUTPUT_FILENAME_PREFIX = os.getenv("PROCESSED_OUTPUT_FILENAME_PREFIX")
-GEBCO_RETRIEVED_FILE_NAME_STORE = os.getenv("GEBCO_RETRIEVED_FILE_NAME_STORE")
+GEBCO_URL_PATTERN = os.environ["GEBCO_URL_PATTERN"]
+GEBCO_YEAR_RECURSION = os.environ["GEBCO_YEAR_RECURSION"]
+RAW_OUTPUT_DIRECTORY = os.environ["RAW_OUTPUT_DIRECTORY"]
+RAW_OUTPUT_FILENAME_PREFIX = os.environ["RAW_OUTPUT_FILENAME_PREFIX"]
+PROCESSED_OUTPUT_DIRECTORY = os.environ["PROCESSED_OUTPUT_DIRECTORY"]
+PROCESSED_OUTPUT_FILENAME_PREFIX = os.environ["PROCESSED_OUTPUT_FILENAME_PREFIX"]
+GEBCO_RETRIEVED_FILE_NAME_STORE = os.environ["GEBCO_RETRIEVED_FILE_NAME_STORE"]
 
 
 def write_gebco_filename_to_file(file_containing_name: str, name_to_write: str):
@@ -29,54 +30,35 @@ def write_gebco_filename_to_file(file_containing_name: str, name_to_write: str):
     with open(file_containing_name, "w+") as name_store:
         name_store.writelines(name_to_write)
 
-
-def download_gebco_for_specified_year(year: str,
-                                      gebco_url_pattern: str,
-                                      downloaded_output_filename_prefix: str,
-                                      downloaded_output_directory: str):
+def download_gebco_wget(year: str,
+                        gebco_url_pattern: str,
+                        downloaded_output_filename_prefix: str,
+                        downloaded_output_directory: str):
     """
-    Download GEBCO file for a specified year.
-    Construct the URL with string substitution, and retrieve the file with
-    streaming/chunk writing, because it's really big.
-    """
+    Download GEBCO for a specified year.
+    Use wget to get around heavy restrictions.
+    """ 
     download_url = gebco_url_pattern.replace("CURRENTYEAR", str(year))
     download_location = f"{downloaded_output_directory}/{downloaded_output_filename_prefix}_{year}.nc"
 
     logger.info(f"Preparing to download GEBCO data from {download_url} to "
                 f"{download_location}")
 
-    timeout = 30
+    timeout = 40
     retry_count = 3
+
+    wget_command = ["wget", "-nv", "-nd", "-np", "-nH", f"--tries={retry_count}", 
+                    f"--timeout={timeout}",  "-e", "robots=off", "-O", download_location, download_url]
+
     try:
-        s = requests.Session()
-        retries = Retry(
-            total=retry_count,
-            backoff_factor=0.1,
-            allowed_methods={'GET'}
-        )
-        s.mount(download_url, HTTPAdapter(max_retries=retries))
-        #TODO: try 'with requests' and adjust unit tests accordingly?
-        response = requests.get(download_url, stream=True, timeout=timeout)
-        response.raise_for_status()
-        logger.info(f"Downloading GEBCO data from {download_url} to {download_location}")
-        with open(download_location, mode="wb") as file:
-            for chunk in response.iter_content(chunk_size=5 * 1024):
-                if chunk:
-                    file.write(chunk)
-        logger.info(f"GEBCO data finished saving to: {download_location}")
-        return download_location
-
-    except requests.exceptions.ConnectionError as error:
-        logger.error(f"Error downloading the GEBCO raw file: {error}")
-
-    except requests.exceptions.HTTPError as error:
-        if error.response.status_code == 404:
-            logger.error(f"404 error for URL {download_url} - trying earlier year")
-            raise
-        else:
-            logger.error(error.response.__dict__)
-            logger.error(f"Error for URL {download_url}")
-            raise
+        # this will run the download and wait (note that Popen doesn't wait, 
+        # which causes the pipeline to run ahead and trip over!)
+        subprocess.run(wget_command, check=True)
+    except subprocess.CalledProcessError as e:
+        logger.error(f"Subprocess failed on wget for GEGCO download: {e}")
+    
+    logger.info(f"GEBCO data finished saving to: {download_location}")
+    return download_location
 
 
 def get_years_to_try_downloading(current_year: str, recursion_depth: str):
@@ -127,7 +109,7 @@ def main():
                 success += 1
             else:
                 try:
-                    output_location = download_gebco_for_specified_year(
+                    output_location = download_gebco_wget(
                         str(year), 
                         GEBCO_URL_PATTERN,
                         RAW_OUTPUT_FILENAME_PREFIX,

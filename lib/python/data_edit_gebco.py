@@ -8,11 +8,11 @@ import sys
 logging.basicConfig(level=logging.INFO, format='%(levelname)s:%(asctime)s %(message)s')
 logger = logging.getLogger(__name__)
 
-GEBCO_RETRIEVED_FILE_NAME_STORE = os.getenv("GEBCO_RETRIEVED_FILE_NAME_STORE")
-GEBCO_PROCESSED_FILE_NAME_STORE = os.getenv("GEBCO_PROCESSED_FILE_NAME_STORE")
-PROCESSED_OUTPUT_DIRECTORY = os.getenv("PROCESSED_OUTPUT_DIRECTORY")
-PROCESSED_OUTPUT_FILENAME_PREFIX = os.getenv("PROCESSED_OUTPUT_FILENAME_PREFIX")
-KEEP_VARS = os.getenv("KEEP_VARS")
+GEBCO_RETRIEVED_FILE_NAME_STORE = os.environ["GEBCO_RETRIEVED_FILE_NAME_STORE"]
+GEBCO_PROCESSED_FILE_NAME_STORE = os.environ["GEBCO_PROCESSED_FILE_NAME_STORE"]
+PROCESSED_OUTPUT_DIRECTORY = os.environ["PROCESSED_OUTPUT_DIRECTORY"]
+PROCESSED_OUTPUT_FILENAME_PREFIX = os.environ["PROCESSED_OUTPUT_FILENAME_PREFIX"]
+KEEP_VARS = os.environ["KEEP_VARS"]
 
 
 def open_dataset_with_error_handling(file_path: str, file_descriptor: str):
@@ -40,7 +40,7 @@ def check_gebco_netcdf_validity(keep_variables: list[str], netcdf_dataset: xr.Da
     Check that the GEBCO file contains only those variables we expect.
     If anything is unexpected, log an error and shut down the pipeline.
     """
-    dataset_vars = [i.name for i in netcdf_dataset.data_vars]
+    dataset_vars = list(netcdf_dataset.data_vars)
     if set(dataset_vars) != set(keep_variables):
         # the processed file is missing necessary columns, or has invalid ones
         logger.critical("GEBCO processed file has invalid columns. " \
@@ -48,17 +48,17 @@ def check_gebco_netcdf_validity(keep_variables: list[str], netcdf_dataset: xr.Da
         return False
     else:
         logger.info("GEBCO processed file contains only the expected columns, " \
-        "proceeding: " + dataset_vars.join(", "))
+        "proceeding: " + ", ".join(dataset_vars))
         return True
 
 def drop_gebco_netcdf_vars(keep_variables: list[str], netcdf_dataset: xr.Dataset):
     """
     Drop unnecessary NetCDF GEBCO variables.
     """
-    dataset_vars = [i.name for i in netcdf_dataset.data_vars]
+    dataset_vars = list(netcdf_dataset.data_vars)
     remove_vars = list(set(dataset_vars) - set(keep_variables))
     logger.info("Dropping unused variables from GEBCO file prior to use: " 
-            + remove_vars.join(", "))
+            + ", ".join(remove_vars))
     dataset = netcdf_dataset.drop_vars(remove_vars)
     return dataset
 
@@ -116,7 +116,7 @@ def main():
 
     if Path(processed_file_path).is_file():
         # note we don't do further validity checks here because
-        # PROCESSED_OUTPUT_DIRECTORY should be a high-control data area
+        # PROCESSED_OUTPUT_DIRECTORY should be in a high-control data area
         logger.info(f"A GEBCO processed file {processed_file_path} already exists")
         write_gebco_filename_to_file(GEBCO_PROCESSED_FILE_NAME_STORE, processed_file_path)
     else:

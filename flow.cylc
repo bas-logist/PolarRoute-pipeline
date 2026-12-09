@@ -133,7 +133,7 @@
             GEBCO_YEAR_RECURSION = "2"
             RAW_OUTPUT_FILENAME_PREFIX = "gebco_raw_download"
             #RAW_OUTPUT_DIRECTORY = "${CYLC_WORKFLOW_SHARE_DIR}"
-            RAW_OUTPUT_DIRECTORY = "${DATASTORE}"
+            RAW_OUTPUT_DIRECTORY = "${DATASTORE}/bathymetry/gebco"
             PROCESSED_OUTPUT_FILENAME_PREFIX = "gebco_global"
             # Use a highly-controlled directory for PROCESSED_OUTPUT_DIRECTORY (cleaned data only)
             PROCESSED_OUTPUT_DIRECTORY = "${DATASTORE}/bathymetry/gebco"
@@ -145,6 +145,7 @@
             GEBCO_PROCESSED_FILE_NAME_STORE = "${CYLC_WORKFLOW_SHARE_DIR}/processed_gebco_to_use.txt"
             # Use a highly-controlled directory for PROCESSED_OUTPUT_DIRECTORY (cleaned data only)
             PROCESSED_OUTPUT_DIRECTORY = "${DATASTORE}/bathymetry/gebco"
+            PROCESSED_OUTPUT_FILENAME_PREFIX = "gebco_global"
             KEEP_VARS = elevation, lat, lon
     #TODO: review check_datastore_manifest, it won't currently be working as it points to 
     # a directory which is discarded after each run
