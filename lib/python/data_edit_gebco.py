@@ -3,7 +3,8 @@ import xarray as xr
 import logging
 from pathlib import Path
 import sys
-from utils.data_retrieval_utils import write_filename_to_file, check_existing_netcdf_file_validity
+from utils.data_retrieval_utils import write_filename_to_file, \
+    check_existing_netcdf_file_validity
 
 
 # setup logging

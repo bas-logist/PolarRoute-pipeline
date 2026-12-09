@@ -26,12 +26,12 @@ for ((i = 0; i <= 3; i++)); do
     originaldate=$(date -d "$current_date -$i days" +%Y%m%d)
     date=$(date -d "$current_date -$i days" +%Y-%m-%d)
     echo "${date}"
-    originalfilename="${OUTPUT_DIRECTORY}/${DUACS_ORIGINAL_PREFIX}_${originaldate}_${originaldate}.nc"
-    filename="${OUTPUT_DIRECTORY}/${DUACS_PREFIX}_${date}.nc"
+    original_filename="${OUTPUT_DIRECTORY}/${DUACS_ORIGINAL_PREFIX}_${originaldate}_${originaldate}.nc"
+    subset_filename="${OUTPUT_DIRECTORY}/${DUACS_SUBSET_PREFIX}_${date}.nc"
 
-    # Only download if not present in the datastore
-    if (test -f "$originalfilename") || (test -f "$filename"); then
-        echo "$(basename "$filename") or $(basename "$originalfilename") already exists!"
+    # Only download if the raw file (or derivatives of it) aren't present in the datastore
+    if (test -f "$original_filename") || (test -f "$subset_filename"); then
+        echo "$(basename "$subset_filename") or $(basename "$original_filename") already exist!"
     else
         # Download the data
         if ! copernicusmarine get \
@@ -44,7 +44,7 @@ for ((i = 0; i <= 3; i++)); do
             --response-fields "file_path" \
             --log-level INFO
         then
-            echo DUACS global data file not found: "${filename}"
+            echo DUACS global data file not found: "${original_filename}"
         fi
     fi
 done

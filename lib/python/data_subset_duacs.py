@@ -53,7 +53,6 @@ def subset_duacs_files(filepaths: list, original_prefix: str, subset_prefix: str
         ds[toinclude].to_netcdf(outfilepath, engine='netcdf4')
         
 
-
 def delete_files(filepaths: list):
     """
     Delete each file in the list of filepaths provided
@@ -76,13 +75,13 @@ def main():
     """
     # get environment variables
     # note that I can't get booleans from the flow.cylc hence messing with string cases 
-    OUTPUT_DIRECTORY = os.environ.get("OUTPUT_DIRECTORY")
-    KEEP_ORIGINAL_DUACS = os.environ.get("KEEP_ORIGINAL_DUACS").upper()
+    OUTPUT_DIRECTORY = os.environ["OUTPUT_DIRECTORY"]
+    KEEP_ORIGINAL_DUACS = os.environ["KEEP_ORIGINAL_DUACS"].upper()
 
     # the string pattern used to identify files that haven't been subsetted yet
-    DUACS_ORIGINAL_PREFIX = os.environ.get("DUACS_ORIGINAL_PREFIX")
+    DUACS_ORIGINAL_PREFIX = os.environ["DUACS_ORIGINAL_PREFIX"]
     # the prefix to attach to subsetted files
-    DUACS_SUBSET_PREFIX = os.environ.get("DUACS_SUBSET_PREFIX")
+    DUACS_SUBSET_PREFIX = os.environ["DUACS_SUBSET_PREFIX"]
 
     # Find the DUACS directory and subset files which need it
     # Delete files if the config says to
