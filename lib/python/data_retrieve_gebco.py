@@ -8,6 +8,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
 import subprocess
 
+from metadata_generate import md5 as metadata_md5
 from utils.data_retrieval_utils import write_filename_to_file, \
     check_existing_netcdf_file_validity
 
@@ -16,6 +17,7 @@ logging.basicConfig(level=logging.INFO, format='%(levelname)s:%(asctime)s %(mess
 logger = logging.getLogger(__name__)
 
 GEBCO_URL_PATTERN = os.environ["GEBCO_URL_PATTERN"]
+GEBCO_MD5_URL_PATTERN = os.environ["GEBCO_MD5_URL_PATTERN"]
 GEBCO_YEAR_RECURSION = os.environ["GEBCO_YEAR_RECURSION"]
 RAW_OUTPUT_DIRECTORY = os.environ["RAW_OUTPUT_DIRECTORY"]
 RAW_OUTPUT_FILENAME_PREFIX = os.environ["RAW_OUTPUT_FILENAME_PREFIX"]
@@ -85,6 +87,56 @@ def case_swap_last_gebco_only(gebco_url_pattern):
 
     return f"{first_bit_url_pattern}/{changed_bit}_{unchanged_bit}"
 
+def check_netcdf_md5sums(local_file_path: str, md5_url: str):
+    """
+    Compare the md5sum of the locally-downloaded file,
+    to the md5sum retrieved for its counterpart in the CEDA endpoint.
+    Return True if they match and False otherwise.
+    """
+    local_md5 = metadata_md5(local_file_path)
+    # TODO retrieve the server file's md5 value and compare
+
+def get_combos_to_try_downloading(years_to_try: list[str],
+                                  gebco_url_pattern: str,
+                                  gebco_md5_pattern: str,
+                                  raw_output_directory: str,
+                                  raw_output_filename_prefix: str):
+    """
+    For each combination of YEARS and CHANGES IN CASE,
+    work out what the filepath(s) should be.
+    Then can iterate over these more easily during validation/
+    download steps.
+    Each combination will form its own dictionary, in a list which
+    is output at the end.
+    """
+    output_list = []
+    for year in years_to_try:
+        # 'normal' case first
+        download_url = gebco_url_pattern.replace("CURRENTYEAR", str(year))
+        md5_download_url = gebco_md5_pattern.replace("CURRENTYEAR", str(year))
+        raw_fullpath = f"{raw_output_directory}/{raw_output_filename_prefix}_{year}.nc"
+        output_list.append(
+            {
+                "year": year,
+                "download_url": download_url,
+                "md5_download_url": md5_download_url,
+                "raw_fullpath": raw_fullpath
+            }
+        )
+        # then cover the situation where the URL has 'gebco' in a new case
+        # year, md5sum and fullpath should not change
+        new_url_pattern = case_swap_last_gebco_only(gebco_url_pattern)
+        new_download_url = new_url_pattern.replace("CURRENTYEAR", str(year))
+        output_list.append(
+            {
+                "year": year,
+                "download_url": new_download_url,
+                "md5_download_url": md5_download_url,
+                "raw_fullpath": raw_fullpath
+            }
+        )
+    return output_list
+
 
 def main():
     """
@@ -98,64 +150,59 @@ def main():
     """
     current_year = datetime.now().year
     years_to_try = get_years_to_try_downloading(current_year, GEBCO_YEAR_RECURSION)
+    combos_to_try = get_combos_to_try_downloading(years_to_try)
+    # TODO: find pretty way to print these to logs
 
     success = 0
-    for year in years_to_try:
+    for combo in combos_to_try:
         if success == 0:
-            logger.info(f"Looking at GEBCO files for year {year}")
+            logger.info(f"Looking at GEBCO files for year {combo["year"]}")
             # We're only looking at the raw GEBCO at this point. We assume
             # that both raw and processed GEBCO are kept - gives us the chance
             # to add md5sum checks for updates later, if they become available
-            raw_gebco_fullpath = f"{RAW_OUTPUT_DIRECTORY}/{RAW_OUTPUT_FILENAME_PREFIX}_{year}.nc"
 
+            # Look for raw GEBCO file. If it exists, check the md5sum.
             valid_raw_gebco_file_exists = check_existing_netcdf_file_validity(
-                raw_gebco_fullpath
+                combo["raw_fullpath"]
                 )
             if valid_raw_gebco_file_exists:
+                md5_match = check_netcdf_md5sums(combo["raw_fullpath"],
+                                                 combo["md5_download_url"])
+            else:
+                md5_match = False
+
+            if valid_raw_gebco_file_exists and md5_match:
                 # store GEBCO file name somewhere that later workflow steps can access
-                write_filename_to_file(GEBCO_RETRIEVED_FILE_NAME_STORE, raw_gebco_fullpath)
+                write_filename_to_file(GEBCO_RETRIEVED_FILE_NAME_STORE,
+                                       combo["raw_fullpath"])
                 success += 1
             else:
-                download_url = GEBCO_URL_PATTERN.replace("CURRENTYEAR", str(year))
+                # if the GEBCO for this year doesn't exist or the md5 doesn't match,
+                # download the GEBCO file
                 try:
                     output_location = download_gebco_wget(
-                        download_url,
-                        raw_gebco_fullpath
+                        combo["download_url"],
+                        combo["raw_fullpath"]
                         )
                     # store GEBCO file name somewhere that later workflow steps can access
-                    write_filename_to_file(GEBCO_RETRIEVED_FILE_NAME_STORE, output_location)
+                    write_filename_to_file(
+                        GEBCO_RETRIEVED_FILE_NAME_STORE,
+                        output_location
+                        )
+                    # TODO: check new md5sum
                     success += 1
                 except requests.exceptions.HTTPError as error:
                     logger.error(error)
-                    logger.error(f"Error when downloading from {download_url} "
-                                 "- trying case-swap")
-                    try:
-                        new_url_pattern = case_swap_last_gebco_only(GEBCO_URL_PATTERN)
-                        new_download_url = new_url_pattern.replace("CURRENTYEAR", str(year))
-                        output_location = download_gebco_wget(
-                                                new_download_url,
-                                                raw_gebco_fullpath
-                                                )
-                        # store GEBCO file name somewhere that later workflow steps can access
-                        write_filename_to_file(GEBCO_RETRIEVED_FILE_NAME_STORE, output_location)
-                        success += 1
-                    except (IndexError, ValueError):
-                        logger.info(f"Case swapping failed with "
-                                    f"{new_download_url}, just try another"
-                                     " year instead")
-                        continue
-                    except requests.exceptions.HTTPError:
-                        logger.error(f"Error when downloading from {new_download_url} "
-                                 "- trying a different year")
-                        continue
+                    logger.error(f"Error when downloading from {combo["download_url"]} "
+                                 "- trying different year/letter case combination")
         else:
-            # stop once you've successfully downloaded a GEBCO file
+            # stop once you've successfully downloaded one GEBCO file
             break
 
     # handle the case where there are no valid URLs for the time range
     if success == 0:
         logger.error("No valid GEBCO files could be found for the years "
                      f" {", ".join(years_to_try)} - check that the GEBCO "
-                     "convention hasn't changed, or change "
+                     "naming convention hasn't changed, or change "
                      "GEBCO_YEAR_RECURSION")
         sys.exit()

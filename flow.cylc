@@ -128,6 +128,7 @@
         [[[environment]]]
             # CURRENTYEAR (all caps) in the GEBCO_URL_PATTERN will be substituted with the current year
             GEBCO_URL_PATTERN = "https://data.ceda.ac.uk/bodc/gebco/global/gebco_CURRENTYEAR/sub_ice_topography_bathymetry/netcdf/GEBCO_CURRENTYEAR_sub_ice.nc"
+            GEBCO_MD5_URL_PATTERN = "https://data.ceda.ac.uk/bodc/gebco/global/gebco_CURRENTYEAR/sub_ice_topography_bathymetry/netcdf?json"
             # How far back in time to look, if a GEBCO file is missing
             # A value of 0 means only look this year
             GEBCO_YEAR_RECURSION = "2"
