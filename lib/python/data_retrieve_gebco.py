@@ -1,6 +1,7 @@
 import os
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
+import json
 import sys
 import logging
 import requests
@@ -87,14 +88,56 @@ def case_swap_last_gebco_only(gebco_url_pattern):
 
     return f"{first_bit_url_pattern}/{changed_bit}_{unchanged_bit}"
 
-def check_netcdf_md5sums(local_file_path: str, md5_url: str):
+def extract_gebco_server_md5(md5_url: str, download_to: str,
+                             raw_file_download_url: str):
+    """
+    Download the GEBCO metadata information from CEDA.
+    Save as JSON, then extract the md5sum from the correct section 
+    (note we need the netcdf's md5sum, not the zip one, which will be
+    different).
+    Return the md5sum.
+    """
+    md5_download_path = download_gebco_wget(md5_url,
+                                            download_to)
+    server_md5_file = json.load(md5_download_path)
+
+    md5sum_entries = []
+    try:
+        for i in server_md5_file["items"]:
+            if (i["ext"] == ".nc") and (i["path"] == raw_file_download_url):
+                md5sum_entries.append(i["md5sum"])
+    except IndexError:
+        logger.error(f"Indexing errors when searching CEDA JSON for md5sum "
+                     f"in {download_to} - "
+                     "check for schema changes")
+        return None
+
+    # there should only be one entry, but just in case, catch and check
+    if len(md5sum_entries) == 1:
+        return md5sum_entries[0]
+    
+    elif len(md5sum_entries) > 1:
+        logger.error(f"More than one md5sum given by CEDA for "
+                     f"{raw_file_download_url} - returning None, but "
+                     "check for schema changes")
+        return None
+    else:
+        logger.error(f"No md5sums available in CEDA for "
+                    f"{raw_file_download_url} - returning None, but "
+                    "check for schema changes")
+        return None
+
+def check_netcdf_md5sums(local_file_path: str,
+                         server_md5sum: str):
     """
     Compare the md5sum of the locally-downloaded file,
     to the md5sum retrieved for its counterpart in the CEDA endpoint.
     Return True if they match and False otherwise.
     """
     local_md5 = metadata_md5(local_file_path)
-    # TODO retrieve the server file's md5 value and compare
+    logger.info(f"{local_file_path} has md5sum: {local_md5}")
+    logger.info(f"Server copy of file has md5sum: {server_md5sum}")
+    return local_md5 == server_md5sum
 
 def get_combos_to_try_downloading(years_to_try: list[str],
                                   gebco_url_pattern: str,
@@ -115,12 +158,15 @@ def get_combos_to_try_downloading(years_to_try: list[str],
         download_url = gebco_url_pattern.replace("CURRENTYEAR", str(year))
         md5_download_url = gebco_md5_pattern.replace("CURRENTYEAR", str(year))
         raw_fullpath = f"{raw_output_directory}/{raw_output_filename_prefix}_{year}.nc"
+        raw_md5_fullpath = f"{raw_output_directory}/"\
+            f"{raw_output_filename_prefix}_{year}_ceda_metadata.json"
         output_list.append(
             {
                 "year": year,
                 "download_url": download_url,
                 "md5_download_url": md5_download_url,
-                "raw_fullpath": raw_fullpath
+                "raw_fullpath": raw_fullpath,
+                "raw_md5_fullpath": raw_md5_fullpath
             }
         )
         # then cover the situation where the URL has 'gebco' in a new case
@@ -132,7 +178,8 @@ def get_combos_to_try_downloading(years_to_try: list[str],
                 "year": year,
                 "download_url": new_download_url,
                 "md5_download_url": md5_download_url,
-                "raw_fullpath": raw_fullpath
+                "raw_fullpath": raw_fullpath,
+                "raw_md5_fullpath": raw_md5_fullpath
             }
         )
     return output_list
@@ -151,7 +198,8 @@ def main():
     current_year = datetime.now().year
     years_to_try = get_years_to_try_downloading(current_year, GEBCO_YEAR_RECURSION)
     combos_to_try = get_combos_to_try_downloading(years_to_try)
-    # TODO: find pretty way to print these to logs
+    logger.info("Combinations to try downloading:")
+    logger.info(combos_to_try)
 
     success = 0
     for combo in combos_to_try:
@@ -166,8 +214,16 @@ def main():
                 combo["raw_fullpath"]
                 )
             if valid_raw_gebco_file_exists:
-                md5_match = check_netcdf_md5sums(combo["raw_fullpath"],
+                server_md5sum = extract_gebco_server_md5(combo["md5_download_url"],
+                                                         combo["raw_md5_fullpath"],
+                                                         combo["download_url"])
+                if server_md5sum:
+                    md5_match = check_netcdf_md5sums(combo["raw_fullpath"],
                                                  combo["md5_download_url"])
+                else:
+                    logger.info("md5sum not available - continuing as though"
+                                " they matched")
+                    md5_match = True
             else:
                 md5_match = False
 
