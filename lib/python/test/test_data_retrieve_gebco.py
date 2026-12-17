@@ -89,3 +89,29 @@ class TestGebcoServerMd5:
         actual = extract_gebco_server_md5(test_json_path,
                                           test_downloaded_from)
         assert actual is None
+
+
+class TestCaseSwapGebcoUrl:
+    """
+    Testing that case swapping works for GEBCO.
+    Here because the string operations are a bit zany.
+    """
+    def test_swap_upper_to_lowercase(self, caplog):
+        """
+        CASE: Feed in an upper case GEBCO file name.
+        EXPECT: Just the last occurrence is made lower-case.
+        """
+        url_to_swap = "https://data.ceda.ac.uk/bodc/gebco/global/gebco_CURRENTYEAR/sub_ice_topography_bathymetry/netcdf/GEBCO_CURRENTYEAR_sub_ice.nc"
+        expect = "https://data.ceda.ac.uk/bodc/gebco/global/gebco_CURRENTYEAR/sub_ice_topography_bathymetry/netcdf/gebco_CURRENTYEAR_sub_ice.nc"
+        actual = case_swap_last_gebco_only(url_to_swap)
+        assert expect == actual
+
+    def test_swap_lower_to_uppercase(self, caplog):
+        """
+        CASE: Feed in a lower case GEBCO file name.
+        EXPECT: Just the last occurrence is made upper-case.
+        """
+        url_to_swap = "https://data.ceda.ac.uk/bodc/gebco/global/gebco_CURRENTYEAR/sub_ice_topography_bathymetry/netcdf/gebco_CURRENTYEAR_sub_ice.nc"
+        expect = "https://data.ceda.ac.uk/bodc/gebco/global/gebco_CURRENTYEAR/sub_ice_topography_bathymetry/netcdf/GEBCO_CURRENTYEAR_sub_ice.nc"
+        actual = case_swap_last_gebco_only(url_to_swap)
+        assert expect == actual

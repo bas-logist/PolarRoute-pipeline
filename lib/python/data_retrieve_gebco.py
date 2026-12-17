@@ -73,18 +73,17 @@ def case_swap_last_gebco_only(gebco_url_pattern):
     """
     last_bit_url_pattern = gebco_url_pattern.split("/")[-1]
     first_bit_url_pattern = gebco_url_pattern.split("/")[:-1]
+
     # https and forward slashes get messed up, so cut them out for now and
     # add them back later
     first_bit_url_pattern.remove("https:")
     first_bit_url_pattern.remove("")
 
-    logger.info(first_bit_url_pattern)
-    logger.info(last_bit_url_pattern)
-
     # assumes the last bit of the URL pattern starts with 'GEBCO' or 'gebco'
     changed_bit = last_bit_url_pattern.split("_")[0].swapcase()
-    unchanged_bit = last_bit_url_pattern.split("_")[1]
-    new_filename = changed_bit + "_" + unchanged_bit
+    unchanged_bit = last_bit_url_pattern.split("_")[1:]
+    # join the case-swapped GEBCO back to the rest of the filename
+    new_filename = "_".join([changed_bit] + unchanged_bit)
 
     #rejoin
     to_join = first_bit_url_pattern + [new_filename]
