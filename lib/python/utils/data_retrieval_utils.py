@@ -1,3 +1,4 @@
+import hashlib
 import logging
 from pathlib import Path
 import xarray as xr
@@ -38,4 +39,15 @@ def check_existing_netcdf_file_validity(netcdf_fullpath: str):
 
     else: 
         # file doesn't exist yet
-        return False    
+        return False
+
+
+def md5(filename):
+    """
+    create md5sum checksum for any file
+    """
+    hash_md5 = hashlib.md5()
+    with open(filename, "rb") as f:
+        for chunk in iter(lambda: f.read(4096), b""):
+            hash_md5.update(chunk)
+    return hash_md5.hexdigest()

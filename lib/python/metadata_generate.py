@@ -4,9 +4,10 @@ import csv
 import gzip
 import json
 import logging
-import hashlib
 import yaml
 from datetime import datetime
+
+from utils.data_retrieval_utils import md5 as metadata_md5
 
 # setup logging
 logging.basicConfig(level=logging.INFO, format='%(levelname)s:%(asctime)s %(message)s')
@@ -26,16 +27,6 @@ ECHO_SHELL = os.getenv("ECHO_SHELL").upper()
 USER = os.getenv("CYLC_WORKFLOW_OWNER")
 MESHIPHI_VERSION = meshiphi.__version__
 
-
-def md5(filename):
-    """
-    create md5sum checksum for any file
-    """
-    hash_md5 = hashlib.md5()
-    with open(filename, "rb") as f:
-        for chunk in iter(lambda: f.read(4096), b""):
-            hash_md5.update(chunk)
-    return hash_md5.hexdigest()
 
 def get_meshiphi_version(filename):
     """
@@ -171,7 +162,7 @@ def build_records(filenames, parameters, valid_date):
                 param_dict[a_param] = os.path.getsize(a_file)
             
             elif a_param == 'md5':
-                param_dict[a_param] = md5(a_file)
+                param_dict[a_param] = metadata_md5(a_file)
             
             elif a_param == 'meshiphi':
                 param_dict[a_param] = get_meshiphi_version(a_file)

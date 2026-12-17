@@ -5,13 +5,11 @@ import json
 import sys
 import logging
 import requests
-from requests.adapters import HTTPAdapter
-from urllib3.util import Retry
 import subprocess
 
-from metadata_generate import md5 as metadata_md5
 from utils.data_retrieval_utils import write_filename_to_file, \
-    check_existing_netcdf_file_validity
+    check_existing_netcdf_file_validity 
+from utils.data_retrieval_utils import md5 as metadata_md5
 
 # setup logging
 logging.basicConfig(level=logging.INFO, format='%(levelname)s:%(asctime)s %(message)s')
@@ -28,12 +26,14 @@ GEBCO_RETRIEVED_FILE_NAME_STORE = os.environ["GEBCO_RETRIEVED_FILE_NAME_STORE"]
 
 
 def download_gebco_wget(download_url: str,
-                        download_location: str):
+                        download_location: str,
+                        descriptor: str):
     """
-    Download GEBCO for a specified year.
-    Use wget to get around heavy restrictions.
+    Download data from a URL to a set location.
+    Use wget to get around heavy restrictions for large files.
+    Pass a 'descriptor' (like 'gebco file', 'md5sum file' to make logs more informative.
     """ 
-    logger.info(f"Preparing to download GEBCO data from {download_url} to "
+    logger.info(f"Preparing to download {descriptor} data from {download_url} to "
                 f"{download_location}")
 
     timeout = 40
@@ -47,9 +47,9 @@ def download_gebco_wget(download_url: str,
         # which causes the pipeline to run ahead and trip over!)
         subprocess.run(wget_command, check=True)
     except subprocess.CalledProcessError as e:
-        logger.error(f"Subprocess failed on wget for GEGCO download: {e}")
+        logger.error(f"Subprocess failed on wget for {descriptor} download: {e}")
     
-    logger.info(f"GEBCO data finished saving to: {download_location}")
+    logger.info(f"{descriptor} data finished saving to: {download_location}")
     return download_location
 
 
@@ -81,12 +81,25 @@ def case_swap_last_gebco_only(gebco_url_pattern):
     """
     last_bit_url_pattern = gebco_url_pattern.split("/")[-1]
     first_bit_url_pattern = gebco_url_pattern.split("/")[:-1]
+    # https and forward slashes get messed up, so cut them out for now and
+    # add them back later
+    first_bit_url_pattern.remove("https:")
+    first_bit_url_pattern.remove("")
+
+    logger.info(first_bit_url_pattern)
+    logger.info(last_bit_url_pattern)
 
     # assumes the last bit of the URL pattern starts with 'GEBCO' or 'gebco'
     changed_bit = last_bit_url_pattern.split("_")[0].swapcase()
     unchanged_bit = last_bit_url_pattern.split("_")[1]
+    new_filename = changed_bit + "_" + unchanged_bit
 
-    return f"{first_bit_url_pattern}/{changed_bit}_{unchanged_bit}"
+    #rejoin
+    to_join = first_bit_url_pattern + [new_filename]
+    url = "/".join(to_join)
+    url = "https://" + url
+    return url
+
 
 def extract_gebco_server_md5(md5_url: str, download_to: str,
                              raw_file_download_url: str):
@@ -98,8 +111,10 @@ def extract_gebco_server_md5(md5_url: str, download_to: str,
     Return the md5sum.
     """
     md5_download_path = download_gebco_wget(md5_url,
-                                            download_to)
-    server_md5_file = json.load(md5_download_path)
+                                            download_to,
+                                            "GEBCO md5sum")
+    with open(md5_download_path) as metadata_file:
+        server_md5_file = json.load(metadata_file)
 
     md5sum_entries = []
     try:
@@ -197,7 +212,11 @@ def main():
     """
     current_year = datetime.now().year
     years_to_try = get_years_to_try_downloading(current_year, GEBCO_YEAR_RECURSION)
-    combos_to_try = get_combos_to_try_downloading(years_to_try)
+    combos_to_try = get_combos_to_try_downloading(years_to_try,
+                                                  GEBCO_URL_PATTERN,
+                                                  GEBCO_MD5_URL_PATTERN,
+                                                  RAW_OUTPUT_DIRECTORY,
+                                                  RAW_OUTPUT_FILENAME_PREFIX)
     logger.info("Combinations to try downloading:")
     logger.info(combos_to_try)
 
@@ -219,11 +238,10 @@ def main():
                                                          combo["download_url"])
                 if server_md5sum:
                     md5_match = check_netcdf_md5sums(combo["raw_fullpath"],
-                                                 combo["md5_download_url"])
+                                                     server_md5sum)
                 else:
-                    logger.info("md5sum not available - continuing as though"
-                                " they matched")
-                    md5_match = True
+                    logger.info("md5sum not available - redownload GEBCO")
+                    md5_match = False
             else:
                 md5_match = False
 
@@ -238,7 +256,8 @@ def main():
                 try:
                     output_location = download_gebco_wget(
                         combo["download_url"],
-                        combo["raw_fullpath"]
+                        combo["raw_fullpath"],
+                        "GEBCO .nc file"
                         )
                     # store GEBCO file name somewhere that later workflow steps can access
                     write_filename_to_file(
