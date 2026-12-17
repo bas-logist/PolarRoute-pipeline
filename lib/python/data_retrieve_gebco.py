@@ -4,6 +4,7 @@ from dateutil.relativedelta import relativedelta
 import json
 import sys
 import logging
+import re
 import requests
 import subprocess
 
@@ -14,15 +15,6 @@ from utils.data_retrieval_utils import md5 as metadata_md5
 # setup logging
 logging.basicConfig(level=logging.INFO, format='%(levelname)s:%(asctime)s %(message)s')
 logger = logging.getLogger(__name__)
-
-GEBCO_URL_PATTERN = os.environ["GEBCO_URL_PATTERN"]
-GEBCO_MD5_URL_PATTERN = os.environ["GEBCO_MD5_URL_PATTERN"]
-GEBCO_YEAR_RECURSION = os.environ["GEBCO_YEAR_RECURSION"]
-RAW_OUTPUT_DIRECTORY = os.environ["RAW_OUTPUT_DIRECTORY"]
-RAW_OUTPUT_FILENAME_PREFIX = os.environ["RAW_OUTPUT_FILENAME_PREFIX"]
-PROCESSED_OUTPUT_DIRECTORY = os.environ["PROCESSED_OUTPUT_DIRECTORY"]
-PROCESSED_OUTPUT_FILENAME_PREFIX = os.environ["PROCESSED_OUTPUT_FILENAME_PREFIX"]
-GEBCO_RETRIEVED_FILE_NAME_STORE = os.environ["GEBCO_RETRIEVED_FILE_NAME_STORE"]
 
 
 def download_gebco_wget(download_url: str,
@@ -101,29 +93,36 @@ def case_swap_last_gebco_only(gebco_url_pattern):
     return url
 
 
-def extract_gebco_server_md5(md5_url: str, download_to: str,
+def extract_gebco_server_md5(md5_download_path: str,
                              raw_file_download_url: str):
     """
-    Download the GEBCO metadata information from CEDA.
-    Save as JSON, then extract the md5sum from the correct section 
+    Extract the md5sum from the correct section of the GEBCO metadata
     (note we need the netcdf's md5sum, not the zip one, which will be
     different).
     Return the md5sum.
     """
-    md5_download_path = download_gebco_wget(md5_url,
-                                            download_to,
-                                            "GEBCO md5sum")
     with open(md5_download_path) as metadata_file:
         server_md5_file = json.load(metadata_file)
 
     md5sum_entries = []
     try:
         for i in server_md5_file["items"]:
-            if (i["ext"] == ".nc") and (i["path"] == raw_file_download_url):
-                md5sum_entries.append(i["md5sum"])
-    except IndexError:
+            # to match our download URL to CEDA, we need to cut out the 
+            # website name, and drop the filename
+            regex_single_slash_only = "(?<!/)/(?!/)"
+            download_filepath = re.split(regex_single_slash_only, raw_file_download_url, maxsplit=1)[1]
+            download_filepath = "/" + download_filepath.strip()
+            download_filepath = download_filepath.rsplit('?', 1)[0]
+
+            # remove everything after final / in the CEDA path
+            ceda_filepath = i["path"]
+            ceda_filepath = i["path"].rsplit('/', 1)[0]
+
+            if (i["ext"] == ".nc") and (ceda_filepath == download_filepath):
+                md5sum_entries.append(i["md5"])
+    except KeyError:
         logger.error(f"Indexing errors when searching CEDA JSON for md5sum "
-                     f"in {download_to} - "
+                     f"in {md5_download_path} - "
                      "check for schema changes")
         return None
 
@@ -210,6 +209,15 @@ def main():
     - If a year's data doesn't exist yet (e.g. very early in a new year), try
      looking for the previous year's file
     """
+    GEBCO_URL_PATTERN = os.environ["GEBCO_URL_PATTERN"]
+    GEBCO_MD5_URL_PATTERN = os.environ["GEBCO_MD5_URL_PATTERN"]
+    GEBCO_YEAR_RECURSION = os.environ["GEBCO_YEAR_RECURSION"]
+    RAW_OUTPUT_DIRECTORY = os.environ["RAW_OUTPUT_DIRECTORY"]
+    RAW_OUTPUT_FILENAME_PREFIX = os.environ["RAW_OUTPUT_FILENAME_PREFIX"]
+    PROCESSED_OUTPUT_DIRECTORY = os.environ["PROCESSED_OUTPUT_DIRECTORY"]
+    PROCESSED_OUTPUT_FILENAME_PREFIX = os.environ["PROCESSED_OUTPUT_FILENAME_PREFIX"]
+    GEBCO_RETRIEVED_FILE_NAME_STORE = os.environ["GEBCO_RETRIEVED_FILE_NAME_STORE"]
+    
     current_year = datetime.now().year
     years_to_try = get_years_to_try_downloading(current_year, GEBCO_YEAR_RECURSION)
     combos_to_try = get_combos_to_try_downloading(years_to_try,
@@ -233,8 +241,10 @@ def main():
                 combo["raw_fullpath"]
                 )
             if valid_raw_gebco_file_exists:
-                server_md5sum = extract_gebco_server_md5(combo["md5_download_url"],
-                                                         combo["raw_md5_fullpath"],
+                md5_download_path = download_gebco_wget(combo["md5_download_url"],
+                                                        combo["raw_md5_fullpath"],
+                                                        "GEBCO md5sum")
+                server_md5sum = extract_gebco_server_md5(md5_download_path,
                                                          combo["download_url"])
                 if server_md5sum:
                     md5_match = check_netcdf_md5sums(combo["raw_fullpath"],

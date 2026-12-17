@@ -3,7 +3,7 @@ import pytest
 from unittest.mock import patch
 from requests.exceptions import HTTPError
 
-from lib.python.data_retrieve_gebco import get_years_to_try_downloading, case_swap_last_gebco_only
+from lib.python.data_retrieve_gebco import get_years_to_try_downloading, case_swap_last_gebco_only, extract_gebco_server_md5
 
 LOGGER = logging.getLogger(__name__)
 
@@ -39,19 +39,53 @@ class TestGetYearsToTryDownloading:
         assert output == expect
 
 
-# class TestCaseSwapUrls:
-#     #TODO: can't currently get this to work due to
-#     # import issues with utils.
-#     """
-#     We sometimes have to change the case of the 
-#     URL for GEBCO downloads. Test this works.
-#     """
-#     def test_straightforward_case(self, caplog):
-#         """
-#         CASE: URL start with upper case GEBCO.
-#         EXPECT: URL instance of 'gebco' is changed just once, in the filename.
-#         """
-#         current_url = 
-#         expected_url =
+class TestGebcoServerMd5:
+    """
+    Test function which extracts md5 sum from metadata for GEBCO files,
+    provided by CEDA.
+    """
+    def test_standard_json(self, caplog):
+        """
+        CASE: Nice normal 2026 JSON-containing file is provided to parse.
+        EXPECT: The md5sum is returned as a string without errors.
+        """
+        test_json_path = "lib/python/test/test_files/ceda_metadata_gebco_2026.json"
+        test_downloaded_from = "https://data.ceda.ac.uk/bodc/gebco/global/gebco_2026/sub_ice_topography_bathymetry/netcdf?json"
+        expected = "e517925b1b3601f9608bae71661ec5e4"
+        actual = extract_gebco_server_md5(test_json_path,
+                                          test_downloaded_from)
+        assert expected == actual
 
-#         assert case_swap_last_gebco_only(current_url) == expected_url
+    def test_json_missing_key(self, caplog):
+        """
+        CASE: Important key is missing from the CEDA JSON.
+        EXPECT: Function returns None.
+        """
+        # 'md5' removed from an entry in the following file
+        test_json_path = "lib/python/test/test_files/ceda_broken_metadata_gebco_2026.json"
+        test_downloaded_from = "https://data.ceda.ac.uk/bodc/gebco/global/gebco_2026/sub_ice_topography_bathymetry/netcdf?json"
+        actual = extract_gebco_server_md5(test_json_path,
+                                          test_downloaded_from)
+        assert actual is None
+
+    def test_json_no_entries(self, caplog):
+        """
+        CASE: No entries for .nc files in the CEDA JSON.
+        EXPECT: Function returns None.
+        """
+        test_json_path = "lib/python/test/test_files/ceda_no_nc_metadata_gebco_2026.json"
+        test_downloaded_from = "https://data.ceda.ac.uk/bodc/gebco/global/gebco_2026/sub_ice_topography_bathymetry/netcdf?json"
+        actual = extract_gebco_server_md5(test_json_path,
+                                          test_downloaded_from)
+        assert actual is None
+
+    def test_json_two_entries(self, caplog):
+        """
+        CASE: Two entries for .nc files in the CEDA JSON.
+        EXPECT: Function returns None.
+        """
+        test_json_path = "lib/python/test/test_files/ceda_two_nc_metadata_gebco_2026.json"
+        test_downloaded_from = "https://data.ceda.ac.uk/bodc/gebco/global/gebco_2026/sub_ice_topography_bathymetry/netcdf?json"
+        actual = extract_gebco_server_md5(test_json_path,
+                                          test_downloaded_from)
+        assert actual is None

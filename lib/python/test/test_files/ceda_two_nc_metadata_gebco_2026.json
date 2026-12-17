@@ -1,0 +1,27 @@
+{
+    "path": "/bodc/gebco/global/gebco_2026/sub_ice_topography_bathymetry/netcdf",
+    "items": [
+        {
+            "ext": ".nc",
+            "path": "/bodc/gebco/global/gebco_2026/sub_ice_topography_bathymetry/netcdf/GEBCO_2026_sub_ice.nc",
+            "name": "GEBCO_2026_sub_ice.nc",
+            "fileset": "spot-60086-gebco",
+            "type": "file",
+            "directory": "/bodc/gebco/global/gebco_2026/sub_ice_topography_bathymetry/netcdf",
+            "last_modified": "2026-04-22T15:22:57",
+            "phenomena": [],
+            "md5": "e517925b1b3601f9608bae71661ec5e4"
+        },
+        {
+            "ext": ".nc",
+            "path": "/bodc/gebco/global/gebco_2026/sub_ice_topography_bathymetry/netcdf/GEBCO_2026_sub_ice.nc",
+            "name": "GEBCO_2026_sub_ice.nc",
+            "fileset": "spot-60086-gebco",
+            "type": "file",
+            "directory": "/bodc/gebco/global/gebco_2026/sub_ice_topography_bathymetry/netcdf",
+            "last_modified": "2026-04-22T15:22:57",
+            "phenomena": [],
+            "md5": "e517925b1b3601f9608bae71661ec5e4"
+        }
+    ]
+}

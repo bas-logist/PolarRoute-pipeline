@@ -1,0 +1,15 @@
+{
+    "path": "/bodc/gebco/global/gebco_2026/sub_ice_topography_bathymetry/netcdf",
+    "items": [
+        {
+            "ext": ".zip",
+            "path": "/bodc/gebco/global/gebco_2026/sub_ice_topography_bathymetry/netcdf/GEBCO_2026_sub_ice.zip",
+            "name": "GEBCO_2026_sub_ice.zip",
+            "fileset": "spot-60086-gebco",
+            "type": "file",
+            "directory": "/bodc/gebco/global/gebco_2026/sub_ice_topography_bathymetry/netcdf",
+            "last_modified": "2026-04-22T15:23:16",
+            "md5": "a73799741558a385d9fb3b77a2207f3e"
+        }
+    ]
+}
