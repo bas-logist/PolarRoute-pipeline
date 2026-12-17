@@ -198,6 +198,27 @@ def get_combos_to_try_downloading(years_to_try: list[str],
     return output_list
 
 
+def md5_match_controller(md5_download_url: str, raw_md5_fullpath: str,
+                         log_message: str, download_url: str,
+                         raw_fullpath: str):
+    """
+    Returns True if the md5sum matches on CEDA website for a given GEBCO file.
+    Controller function, runs a few functions that were broken apart for testing.
+    """
+    md5_download_path = download_gebco_wget(md5_download_url,
+                                            raw_md5_fullpath,
+                                            log_message)
+    server_md5sum = extract_gebco_server_md5(md5_download_path,
+                                            download_url)
+    if server_md5sum:
+        md5_match = check_netcdf_md5sums(raw_fullpath,
+                                         server_md5sum)
+    else:
+        logger.info("md5sum not available - redownload GEBCO")
+        md5_match = False
+    return md5_match
+
+
 def main():
     """
     Substitute the current year into GEBCO_URL_PATTERN to create this years'
@@ -213,8 +234,6 @@ def main():
     GEBCO_YEAR_RECURSION = os.environ["GEBCO_YEAR_RECURSION"]
     RAW_OUTPUT_DIRECTORY = os.environ["RAW_OUTPUT_DIRECTORY"]
     RAW_OUTPUT_FILENAME_PREFIX = os.environ["RAW_OUTPUT_FILENAME_PREFIX"]
-    PROCESSED_OUTPUT_DIRECTORY = os.environ["PROCESSED_OUTPUT_DIRECTORY"]
-    PROCESSED_OUTPUT_FILENAME_PREFIX = os.environ["PROCESSED_OUTPUT_FILENAME_PREFIX"]
     GEBCO_RETRIEVED_FILE_NAME_STORE = os.environ["GEBCO_RETRIEVED_FILE_NAME_STORE"]
     
     current_year = datetime.now().year
@@ -240,17 +259,10 @@ def main():
                 combo["raw_fullpath"]
                 )
             if valid_raw_gebco_file_exists:
-                md5_download_path = download_gebco_wget(combo["md5_download_url"],
-                                                        combo["raw_md5_fullpath"],
-                                                        "GEBCO md5sum")
-                server_md5sum = extract_gebco_server_md5(md5_download_path,
-                                                         combo["download_url"])
-                if server_md5sum:
-                    md5_match = check_netcdf_md5sums(combo["raw_fullpath"],
-                                                     server_md5sum)
-                else:
-                    logger.info("md5sum not available - redownload GEBCO")
-                    md5_match = False
+                md5_match = md5_match_controller(combo["md5_download_url"],
+                                                 combo["raw_md5_fullpath"],
+                                                 "GEBCO md5sum",
+                                                 combo["download_url"])
             else:
                 md5_match = False
 
@@ -261,20 +273,31 @@ def main():
                 success += 1
             else:
                 # if the GEBCO for this year doesn't exist or the md5 doesn't match,
-                # download the GEBCO file
+                # download the GEBCO file. Compare md5sums afterwards.
                 try:
                     output_location = download_gebco_wget(
                         combo["download_url"],
                         combo["raw_fullpath"],
                         "GEBCO .nc file"
                         )
-                    # store GEBCO file name somewhere that later workflow steps can access
-                    write_filename_to_file(
-                        GEBCO_RETRIEVED_FILE_NAME_STORE,
-                        output_location
-                        )
-                    # TODO: check new md5sum
-                    success += 1
+
+                    md5_match = md5_match_controller(
+                        combo["md5_download_url"],
+                        combo["raw_md5_fullpath"],
+                        "GEBCO md5sum",
+                        combo["download_url"])
+
+                    if md5_match:
+                        # store GEBCO file name somewhere that later workflow steps can access
+                        write_filename_to_file(
+                            GEBCO_RETRIEVED_FILE_NAME_STORE,
+                            output_location
+                            )
+                        success += 1
+                    else:
+                        logger.error("GEBCO file downloaded, but the md5sum"
+                                     " doesn't match expected values - try "
+                                     "different year/letter case combination")
                 except requests.exceptions.HTTPError as error:
                     logger.error(error)
                     logger.error(f"Error when downloading from {combo["download_url"]} "

@@ -135,9 +135,6 @@
             RAW_OUTPUT_FILENAME_PREFIX = "gebco_raw_download"
             #RAW_OUTPUT_DIRECTORY = "${CYLC_WORKFLOW_SHARE_DIR}"
             RAW_OUTPUT_DIRECTORY = "${DATASTORE}/bathymetry/gebco"
-            PROCESSED_OUTPUT_FILENAME_PREFIX = "gebco_global"
-            # Use a highly-controlled directory for PROCESSED_OUTPUT_DIRECTORY (cleaned data only)
-            PROCESSED_OUTPUT_DIRECTORY = "${DATASTORE}/bathymetry/gebco"
             GEBCO_RETRIEVED_FILE_NAME_STORE = "${CYLC_WORKFLOW_SHARE_DIR}/retrieved_gebco_to_use.txt"
     [[data_edit_gebco]]
         script = ${PYTHON_PATH} -c 'import data_edit_gebco; data_edit_gebco.main()'
